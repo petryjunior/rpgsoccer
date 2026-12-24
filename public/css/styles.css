@@ -4958,3 +4958,84 @@ body {
     font-size: 0.96rem;
   }
 }
+
+/* Pre-shift ready button & end-of-shift task summary list */
+.btn-carreira-comecar {
+  padding: 0.72rem 1.75rem;
+  font-size: 1rem;
+  font-family: var(--font-display);
+}
+
+.carreira-resumo-tarefas {
+  margin: 0.9rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: rgba(16, 24, 33, 0.85);
+  border: 1px solid var(--borda);
+  text-align: left;
+}
+
+.carreira-tarefas-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.carreira-tarefas-log li {
+  display: grid;
+  grid-template-columns: 1.35rem 1.5rem 1fr auto;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.carreira-tarefa-ok {
+  background: rgba(39, 179, 118, 0.1);
+}
+
+.carreira-tarefa-falha {
+  background: rgba(214, 84, 84, 0.1);
+}
+
+.carreira-tarefa-status {
+  font-weight: 800;
+  text-align: center;
+}
+
+.carreira-tarefa-ok .carreira-tarefa-status {
+  color: #6ee7b7;
+}
+
+.carreira-tarefa-falha .carreira-tarefa-status {
+  color: #fca5a5;
+}
+
+.carreira-tarefa-ico {
+  text-align: center;
+  font-size: 1rem;
+}
+
+.carreira-tarefa-txt {
+  color: var(--texto);
+}
+
+.carreira-tarefa-res {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.carreira-tarefa-ok .carreira-tarefa-res {
+  color: #8ee6be;
+}
+
+.carreira-tarefa-falha .carreira-tarefa-res {
+  color: #fca5a5;
+}

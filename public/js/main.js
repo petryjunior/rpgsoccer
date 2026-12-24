@@ -9087,6 +9087,7 @@ atualizarBtnCentroRodada();
 
   const resumoTitulo = document.getElementById("carreira-resumo-titulo");
   const resumoStats = document.getElementById("carreira-resumo-stats");
+  const resumoTarefas = document.getElementById("carreira-resumo-tarefas");
   const lojaResumo = document.getElementById("carreira-loja-resumo");
   const propostaRetorno = document.getElementById("carreira-proposta-retorno");
   const btnNovoTurno = document.getElementById("btn-carreira-novo-turno");
@@ -9097,6 +9098,7 @@ atualizarBtnCentroRodada();
   /** @type {string | null} */
   let modoAtual = null;
   let turnoAtivo = false;
+  let aguardandoInicioTurno = false;
   let rodadaAtual = 0;
   const TOTAL_RODADAS = 6;
   let acertosTurno = 0;
@@ -9107,6 +9109,10 @@ atualizarBtnCentroRodada();
   let sequenciaAlvo = [];
   let idxLetraAtual = 0;
   let itemAtualPagamento = 0;
+  /** @type {{ icone: string, texto: string } | null} */
+  let tarefaAtualObj = null;
+  /** @type {{ icone: string, texto: string, ok: boolean, pagamento: number, detalhe: string }[]} */
+  let historicoTurno = [];
   /** @type {ReturnType<typeof setTimeout> | null} */
   let timerRodada = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
@@ -9392,6 +9398,31 @@ atualizarBtnCentroRodada();
         <div><span>Evolução (XP)</span>${htmlBarraXpCarreira(st)}</div>`;
     }
 
+    if (resumoTarefas) {
+      resumoTarefas.replaceChildren();
+      if (historicoTurno.length > 0) {
+        const tit = document.createElement("p");
+        tit.className = "carreira-secao-titulo";
+        tit.textContent = "📋 Resumo do Expediente";
+        const ul = document.createElement("ul");
+        ul.className = "carreira-tarefas-log";
+        for (const item of historicoTurno) {
+          const li = document.createElement("li");
+          li.className = item.ok ? "carreira-tarefa-ok" : "carreira-tarefa-falha";
+          li.innerHTML = `
+            <span class="carreira-tarefa-status">${item.ok ? "✓" : "✗"}</span>
+            <span class="carreira-tarefa-ico">${item.icone}</span>
+            <span class="carreira-tarefa-txt">${escapeHtml(item.texto)}</span>
+            <span class="carreira-tarefa-res">${item.ok ? `+R$ ${item.pagamento}` : escapeHtml(item.detalhe)}</span>`;
+          ul.appendChild(li);
+        }
+        resumoTarefas.append(tit, ul);
+        resumoTarefas.hidden = false;
+      } else {
+        resumoTarefas.hidden = true;
+      }
+    }
+
     renderLojaUpgradesCarreira(def.id);
 
     if (propostaRetorno) {
@@ -9437,6 +9468,7 @@ atualizarBtnCentroRodada();
 
     const pool = tarefasDesbloqueadasCarreira(def, st.nivel);
     const tarefa = pool[Math.floor(Math.random() * pool.length)];
+    tarefaAtualObj = { icone: tarefa.icone, texto: tarefa.texto };
     itemAtualPagamento = Math.round(tarefa.pagamento * multPagamento);
     sequenciaAlvo = Array.from({ length: tarefa.letras }, () => sortearLetraCarreira());
 
@@ -9461,6 +9493,15 @@ atualizarBtnCentroRodada();
     timerRodada = setTimeout(() => {
       if (!turnoAtivo) return;
       sequenciaAtual = 0;
+      if (tarefaAtualObj) {
+        historicoTurno.push({
+          icone: tarefaAtualObj.icone,
+          texto: tarefaAtualObj.texto,
+          ok: false,
+          pagamento: 0,
+          detalhe: "Tempo esgotado",
+        });
+      }
       atualizarHudTurno();
       if (promptFeedback) promptFeedback.textContent = def.msgTempo;
       barra?.classList.add("qte-barra--falha");
@@ -9470,7 +9511,7 @@ atualizarBtnCentroRodada();
   }
 
   function processarTeclaCarreira(chUpper) {
-    if (!turnoAtivo || timerProxima !== null || !modoAtual) return;
+    if (!turnoAtivo || aguardandoInicioTurno || timerProxima !== null || !modoAtual) return;
     const def = carreiraPorId(modoAtual);
     const alvo = sequenciaAlvo[idxLetraAtual];
     if (!alvo) return;
@@ -9482,6 +9523,15 @@ atualizarBtnCentroRodada();
         acertosTurno++;
         sequenciaAtual++;
         ganhoTurno += itemAtualPagamento;
+        if (tarefaAtualObj) {
+          historicoTurno.push({
+            icone: tarefaAtualObj.icone,
+            texto: tarefaAtualObj.texto,
+            ok: true,
+            pagamento: itemAtualPagamento,
+            detalhe: "Concluído",
+          });
+        }
         atualizarHudTurno();
         barra?.classList.add("qte-barra--acerto");
         if (promptFeedback) {
@@ -9498,6 +9548,15 @@ atualizarBtnCentroRodada();
     } else {
       limparTimersCarreira();
       sequenciaAtual = 0;
+      if (tarefaAtualObj) {
+        historicoTurno.push({
+          icone: tarefaAtualObj.icone,
+          texto: tarefaAtualObj.texto,
+          ok: false,
+          pagamento: 0,
+          detalhe: `Errou (${chUpper})`,
+        });
+      }
       atualizarHudTurno();
       barra?.classList.add("qte-barra--falha");
       renderKeycapsCarreira(idxLetraAtual);
@@ -9508,9 +9567,22 @@ atualizarBtnCentroRodada();
     }
   }
 
+  function comecarTurnoAposPreparo() {
+    if (!aguardandoInicioTurno || !turnoAtivo) return;
+    aguardandoInicioTurno = false;
+    proximaRodadaCarreira();
+  }
+
   function onKeydownCarreira(e) {
     if (!turnoAtivo || timerProxima !== null) return;
     if (e.repeat) return;
+    if (aguardandoInicioTurno) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        comecarTurnoAposPreparo();
+      }
+      return;
+    }
     if (e.key.length !== 1) return;
     const up = e.key.toUpperCase();
     if (up < "A" || up > "Z") return;
@@ -9543,10 +9615,33 @@ atualizarBtnCentroRodada();
     acertosTurno = 0;
     ganhoTurno = 0;
     sequenciaAtual = 0;
+    historicoTurno = [];
+    tarefaAtualObj = null;
     turnoAtivo = true;
+    aguardandoInicioTurno = true;
+    atualizarHudTurno();
+    if (jogoRodada) jogoRodada.textContent = `0 / ${TOTAL_RODADAS}`;
+    if (promptIcone) promptIcone.textContent = def.icone;
+    if (promptTitulo) promptTitulo.textContent = `Pronto para o expediente?`;
+    if (promptFeedback) {
+      promptFeedback.textContent = `${def.resumo} (${TOTAL_RODADAS} tarefas neste turno)`;
+    }
+    if (barra) {
+      barra.style.transition = "none";
+      barra.style.transform = "scaleX(1)";
+      barra.classList.remove("qte-barra--acerto", "qte-barra--falha");
+    }
+    if (keycapsWrap) {
+      keycapsWrap.replaceChildren();
+      const btnStart = document.createElement("button");
+      btnStart.type = "button";
+      btnStart.className = "btn pri btn-carreira-comecar";
+      btnStart.textContent = "Começar turno";
+      btnStart.addEventListener("click", comecarTurnoAposPreparo);
+      keycapsWrap.appendChild(btnStart);
+    }
     window.addEventListener("keydown", onKeydownCarreira, true);
     window.scrollTo(0, 0);
-    proximaRodadaCarreira();
   }
 
   function abrirTelaCarreiras(opts = {}) {
