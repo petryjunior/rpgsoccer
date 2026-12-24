@@ -66,6 +66,13 @@
               Configurações
             </button>
           </div>
+          <button
+            type="button"
+            id="btn-menu-preview-sandbox"
+            class="btn sec menu-preview-btn"
+          >
+            Preview de Recursos (Sandbox)
+          </button>
         </nav>
       </div>
     </div>
@@ -595,6 +602,22 @@
             </div>
           </div>
 
+          <button
+            type="button"
+            id="hud-arbitro-btn"
+            class="hud-arbitro-bar"
+            title="Clique para ver o perfil e estatísticas do árbitro"
+            hidden
+          >
+            <img id="hud-arbitro-flag" class="hud-arbitro-flag" alt="" width="24" height="16" />
+            <span class="hud-arbitro-info">
+              <span class="hud-arbitro-rotulo">Árbitro:</span>
+              <strong id="hud-arbitro-nome">—</strong>
+              <span id="hud-arbitro-estilo" class="hud-arbitro-estilo"></span>
+            </span>
+            <span id="hud-arbitro-cartoes" class="hud-arbitro-cartoes" aria-label="Cartões na partida">🟨 0 · 🟥 0</span>
+          </button>
+
           <div id="pause-panel" class="pause-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pause-titulo">
             <div class="pause-inner">
               <h2 id="pause-titulo" class="pause-titulo">Jogo pausado</h2>
@@ -788,6 +811,47 @@
             <div id="resultado-texto" class="resultado-texto"></div>
             <button type="button" id="btn-fechar-lance" class="btn pri">Continuar</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="preview-sandbox-overlay"
+      class="overlay preview-sandbox-overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preview-sandbox-titulo"
+    >
+      <div class="preview-sandbox-modal">
+        <div class="preview-sandbox-header">
+          <div>
+            <span class="tela-inicio-eyebrow">SANDBOX · NEON</span>
+            <h2 id="preview-sandbox-titulo" class="preview-sandbox-titulo">Preview de Recursos</h2>
+          </div>
+          <button type="button" id="btn-preview-sandbox-fechar" class="btn sec btn-preview-fechar">Fechar</button>
+        </div>
+        <div class="preview-sandbox-tabs" role="tablist">
+          <button type="button" class="campanha-hub-tab campanha-hub-tab--ativo" role="tab" aria-selected="true" data-preview-tab="arbitros">
+            Árbitros
+          </button>
+        </div>
+        <div id="preview-sandbox-body" class="preview-sandbox-body"></div>
+      </div>
+    </div>
+
+    <div
+      id="arbitro-perfil-overlay"
+      class="overlay arbitro-perfil-overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="arbitro-perfil-titulo"
+    >
+      <div class="arbitro-perfil-modal">
+        <div id="arbitro-perfil-conteudo"></div>
+        <div class="tela-menu-acoes">
+          <button type="button" id="btn-arbitro-perfil-fechar" class="btn pri">Fechar</button>
         </div>
       </div>
     </div>

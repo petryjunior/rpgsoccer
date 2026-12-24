@@ -141,6 +141,16 @@ import {
   garantirCampanhaFifaRankingNoEstado,
   linhasRankingFifaOrdenadas,
 } from "./campaign-fifa-ranking.js";
+import {
+  ARBITROS,
+  arbitroPorId,
+  sortearArbitroParaPartida,
+  probFaltaCpuComArbitro,
+  avaliarCartaoFaltaArbitro,
+  arbitroMarcaPenaltiNaArea,
+  ajustarAcrescimosComArbitro,
+  simularAmostraArbitro,
+} from "./referees.js";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
@@ -343,6 +353,14 @@ const statsElencoLimpo = new Map();
 const minutosCampanhaPartidaPorId = new Map();
 /** @type {Map<string, number>} faltas no jogo por id do jogador */
 const faltasPorJogador = new Map();
+/** @type {Set<string>} jogadores já amarelados na partida atual */
+const amarelosPartidaPorId = new Set();
+/** @type {import('./referees.js').ArbitroPerfil | null} */
+let arbitroPartidaAtual = null;
+/** @type {import('./referees.js').ArbitroPerfil | null} */
+let arbitroForcadoProximoJogo = null;
+let cartoesAmarelosPartida = 0;
+let cartoesVermelhosPartida = 0;
 /** @type {Map<string, { ataque: number, defesa: number }>} vitórias seguidas por papel (ataque/defesa) */
 const streakDueloPorJogador = new Map();
 /** Após expulsar titular/reserva seu, pausa ao fechar o lance para ajustar escalação. */
@@ -516,6 +534,10 @@ function restaurarElencoParaNovaPartida() {
     delete j.copaLesaoPartidasFora;
   }
   faltasPorJogador.clear();
+  amarelosPartidaPorId.clear();
+  cartoesAmarelosPartida = 0;
+  cartoesVermelhosPartida = 0;
+  atualizarHudArbitro();
   timeJogador._debuffExpulsaoAplicado = false;
   timeCpu._debuffExpulsaoAplicado = false;
 }
@@ -800,17 +822,38 @@ function aplicarFaltaNoJogador(j) {
   faltasPorJogador.set(j.id, n);
   const fmt = spanNomeJogador;
   const lines = [textoFaltaMarcada(j, fmt)];
-  if (n === 2 && !j.expulso) {
+  const jaAmarelo = amarelosPartidaPorId.has(j.id);
+  const dec = avaliarCartaoFaltaArbitro(arbitroPartidaAtual, n, jaAmarelo);
+  const nomeArb = arbitroPartidaAtual ? arbitroPartidaAtual.nome : "O árbitro";
+
+  if (dec.cartao === "amarelo" && !j.expulso) {
+    amarelosPartidaPorId.add(j.id);
+    cartoesAmarelosPartida++;
     lines.push(textoCartaoAmarelo(j, fmt));
     registrarDisciplinaCopaHumanoAposCartao(j, "amarelo");
-  }
-  if (n >= 3) {
+  } else if (dec.cartao === "segundo_amarelo" && !j.expulso) {
+    cartoesAmarelosPartida++;
+    cartoesVermelhosPartida++;
     j.expulso = true;
-    lines.push(textoExpulsao(j, fmt));
+    lines.push(
+      `<strong>${nomeArb}</strong> aplica o segundo amarelo — ${textoExpulsao(j, fmt)}`,
+    );
     registrarDisciplinaCopaHumanoAposCartao(j, "vermelho");
     aplicarDebuffPrimeiraExpulsao(timeDoElenco(j));
     if (timeDoElenco(j) === timeJogador) aguardandoPausaPorExpulsaoHumana = true;
+  } else if (dec.cartao === "vermelho_direto" && !j.expulso) {
+    cartoesVermelhosPartida++;
+    j.expulso = true;
+    lines.push(
+      `<strong>Cartão vermelho direto!</strong> ${nomeArb} não perdoa a entrada de ${fmt(j)} — está expulso!`,
+    );
+    registrarDisciplinaCopaHumanoAposCartao(j, "vermelho");
+    aplicarDebuffPrimeiraExpulsao(timeDoElenco(j));
+    if (timeDoElenco(j) === timeJogador) aguardandoPausaPorExpulsaoHumana = true;
+  } else if (dec.advertenciaVerbal && !j.expulso) {
+    lines.push(`${nomeArb} dá uma bronca em ${fmt(j)}, mas segura o cartão.`);
   }
+  atualizarHudArbitro();
   return lines;
 }
 
@@ -1565,8 +1608,78 @@ function atualizarPlacar() {
   els.placar.textContent = `${j} ${golsJogador} × ${golsCpu} ${c}`;
 }
 
+function atualizarHudArbitro() {
+  const btn = document.getElementById("hud-arbitro-btn");
+  if (!btn) return;
+  if (!arbitroPartidaAtual) {
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  const flag = document.getElementById("hud-arbitro-flag");
+  const nome = document.getElementById("hud-arbitro-nome");
+  const estilo = document.getElementById("hud-arbitro-estilo");
+  const cartoes = document.getElementById("hud-arbitro-cartoes");
+  if (flag instanceof HTMLImageElement) {
+    flag.src = urlBandeira(arbitroPartidaAtual.iso, 40);
+    aplicarFallbackBandeira(flag, arbitroPartidaAtual.iso);
+  }
+  if (nome) nome.textContent = arbitroPartidaAtual.nome;
+  if (estilo) estilo.textContent = arbitroPartidaAtual.estilo;
+  if (cartoes) cartoes.textContent = `🟨 ${cartoesAmarelosPartida} · 🟥 ${cartoesVermelhosPartida}`;
+}
+
+function htmlPerfilArbitroCard(arb) {
+  const biasStr =
+    arb.acrescimosBias > 0
+      ? `+${arb.acrescimosBias} min`
+      : arb.acrescimosBias < 0
+        ? `${arb.acrescimosBias} min`
+        : "Padrão";
+  const bar = (label, val, cor) => `
+    <div class="arb-stat-row">
+      <span class="arb-stat-label">${label}</span>
+      <div class="arb-stat-track"><div class="arb-stat-fill ${cor}" style="width:${val}%"></div></div>
+      <span class="arb-stat-val">${val}</span>
+    </div>`;
+  return `
+    <div class="arb-card-topo">
+      <img class="arb-card-flag" src="${urlBandeira(arb.iso, 80)}" alt="" width="40" height="28" />
+      <div>
+        <h3 id="arbitro-perfil-titulo" class="arb-card-nome">${arb.nome}</h3>
+        <p class="arb-card-pais">${arb.pais} · <span class="arb-estilo-pill">${arb.estilo}</span></p>
+      </div>
+    </div>
+    <p class="arb-card-desc">${arb.descricao}</p>
+    <div class="arb-stats">
+      ${bar("Rigor nos cartões", arb.rigorCartoes, "arb-bar--warn")}
+      ${bar("Tolerância a faltas", arb.toleranciaFaltas, "arb-bar--ok")}
+      ${bar("Rigor em pênaltis", arb.rigorPenalti, "arb-bar--accent")}
+      <div class="arb-stat-meta">
+        <span>Falta CPU por duelo: <strong>${Math.round(probFaltaCpuComArbitro(arb) * 100)}%</strong></span>
+        <span>Tendência de acréscimos: <strong>${biasStr}</strong></span>
+      </div>
+    </div>`;
+}
+
+function abrirModalPerfilArbitro(arb) {
+  const ov = document.getElementById("arbitro-perfil-overlay");
+  const cont = document.getElementById("arbitro-perfil-conteudo");
+  if (!ov || !cont || !arb) return;
+  cont.innerHTML = htmlPerfilArbitroCard(arb);
+  ov.hidden = false;
+}
+
 function aplicarCabecalhosPainelSelecoes() {
   if (!metaSelecaoJogador || !metaSelecaoCpu) return;
+  arbitroPartidaAtual =
+    arbitroForcadoProximoJogo ??
+    sortearArbitroParaPartida(metaSelecaoJogador.iso, metaSelecaoCpu.iso);
+  arbitroForcadoProximoJogo = null;
+  amarelosPartidaPorId.clear();
+  cartoesAmarelosPartida = 0;
+  cartoesVermelhosPartida = 0;
+  atualizarHudArbitro();
   const bj = els.bandeiraJogadorPainel;
   const nj = els.nomeSelecaoJogadorPainel;
   const bc = els.bandeiraCpuPainel;
@@ -7346,12 +7459,20 @@ function abrirModalLance(lance) {
           ctx.zona === ZONES.DEFESA_JOGADOR &&
           !ctx.jogadorComBola;
         if (penaltiZagDefensorFaltaEmAtaque) {
-          penaltiMarcadoFaltaDefensorHumano = true;
-          ctx.linhasResultado.push(textoPenaltiMarcadoPorFalta(ctx.jogador, spanNomeJogador));
+          if (arbitroMarcaPenaltiNaArea(arbitroPartidaAtual)) {
+            penaltiMarcadoFaltaDefensorHumano = true;
+            ctx.linhasResultado.push(textoPenaltiMarcadoPorFalta(ctx.jogador, spanNomeJogador));
+          } else {
+            const nomeArb = arbitroPartidaAtual ? arbitroPartidaAtual.nome : "O árbitro";
+            ctx.linhasResultado.push(
+              `${nomeArb} manda o jogo seguir! Nada de pênalti na área.`,
+            );
+            if (tipo === "cpu_chuta") tipo = null;
+          }
         } else if (tipo === "cpu_chuta") {
           tipo = null;
         }
-      } else if (acertou && Math.random() < CPU_PROB_FALTA) {
+      } else if (acertou && Math.random() < probFaltaCpuComArbitro(arbitroPartidaAtual)) {
         ctx.linhasResultado.push(...aplicarFaltaNoJogador(ctx.adversario));
         ctx.linhasResultado.push(...tentarLesaoJogadorFaltado(ctx.jogador));
         const humanoLinhaFrente =
@@ -7362,9 +7483,16 @@ function abrirModalLance(lance) {
           ctx.zona === ZONES.ATAQUE_JOGADOR &&
           ctx.jogadorComBola;
         if (penaltiZagCpuNoSeuAta) {
-          ctx.penaltiPorFaltaCpu = true;
-          ctx.linhasResultado.push(textoPenaltiMarcadoPorFalta(ctx.adversario, spanNomeJogador));
-          if (!tipo) tipo = "jogador_chuta";
+          if (arbitroMarcaPenaltiNaArea(arbitroPartidaAtual)) {
+            ctx.penaltiPorFaltaCpu = true;
+            ctx.linhasResultado.push(textoPenaltiMarcadoPorFalta(ctx.adversario, spanNomeJogador));
+            if (!tipo) tipo = "jogador_chuta";
+          } else {
+            const nomeArb = arbitroPartidaAtual ? arbitroPartidaAtual.nome : "O árbitro";
+            ctx.linhasResultado.push(
+              `A torcida reclama, mas ${nomeArb} não marca o pênalti!`,
+            );
+          }
         }
       }
 
@@ -8272,8 +8400,14 @@ async function iniciarPartida() {
   aguardandoSegundoTempo = false;
   resolveSegundoTempo = null;
   esconderUiIntervalo();
-  acrescimosPrimeiroTempo = sortearAcrescimosTempo();
-  acrescimosSegundoTempo = Math.max(1, sortearAcrescimosTempo());
+  acrescimosPrimeiroTempo = ajustarAcrescimosComArbitro(
+    arbitroPartidaAtual,
+    sortearAcrescimosTempo(),
+  );
+  acrescimosSegundoTempo = Math.max(
+    1,
+    ajustarAcrescimosComArbitro(arbitroPartidaAtual, sortearAcrescimosTempo()),
+  );
   resetFlagsProrrogacaoCopa();
   restaurarElencoParaNovaPartida();
   if (tipoModoJogo === "copa" && copaEstado) {
@@ -8406,3 +8540,128 @@ atualizarPlacar();
 atualizarSubsHud();
 sincronizarUiPausa();
 atualizarBtnCentroRodada();
+
+/* ==========================================================================
+   Árbitros: Modal de Perfil & Preview de Recursos (Sandbox)
+   ========================================================================== */
+
+(function wireArbitroEPreviewSandbox() {
+  const hudArbBtn = document.getElementById("hud-arbitro-btn");
+  const arbPerfilOv = document.getElementById("arbitro-perfil-overlay");
+  const arbPerfilFechar = document.getElementById("btn-arbitro-perfil-fechar");
+
+  hudArbBtn?.addEventListener("click", () => {
+    if (arbitroPartidaAtual) abrirModalPerfilArbitro(arbitroPartidaAtual);
+  });
+  arbPerfilFechar?.addEventListener("click", () => {
+    if (arbPerfilOv) arbPerfilOv.hidden = true;
+  });
+  arbPerfilOv?.addEventListener("click", (e) => {
+    if (e.target === arbPerfilOv) arbPerfilOv.hidden = true;
+  });
+
+  const btnMenuPreview = document.getElementById("btn-menu-preview-sandbox");
+  const previewOv = document.getElementById("preview-sandbox-overlay");
+  const previewFechar = document.getElementById("btn-preview-sandbox-fechar");
+  const previewBody = document.getElementById("preview-sandbox-body");
+
+  let arbitroSelecionadoId = ARBITROS[0]?.id ?? "";
+
+  function renderPreviewArbitros() {
+    if (!previewBody) return;
+    const arb = arbitroPorId(arbitroSelecionadoId) ?? ARBITROS[0];
+    if (!arb) return;
+    previewBody.replaceChildren();
+
+    const layout = document.createElement("div");
+    layout.className = "preview-arb-layout";
+
+    const lista = document.createElement("div");
+    lista.className = "preview-arb-lista";
+    for (const r of ARBITROS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preview-arb-item" + (r.id === arb.id ? " preview-arb-item--ativo" : "");
+      b.innerHTML = `<img src="${urlBandeira(r.iso, 40)}" alt="" width="24" height="16" /><span><strong>${r.nome}</strong><small>${r.estilo} · Cartões ${r.rigorCartoes}</small></span>`;
+      b.addEventListener("click", () => {
+        arbitroSelecionadoId = r.id;
+        renderPreviewArbitros();
+      });
+      lista.appendChild(b);
+    }
+
+    const detalhe = document.createElement("div");
+    detalhe.className = "preview-arb-detalhe";
+    detalhe.innerHTML = htmlPerfilArbitroCard(arb);
+
+    const acoes = document.createElement("div");
+    acoes.className = "preview-arb-acoes";
+
+    const btnSim = document.createElement("button");
+    btnSim.type = "button";
+    btnSim.className = "btn sec";
+    btnSim.textContent = "Simular 20 faltas agora";
+
+    const btnJogar = document.createElement("button");
+    btnJogar.type = "button";
+    btnJogar.className = "btn pri";
+    btnJogar.textContent = "Jogar Amistoso (BRA × ARG) com este árbitro";
+
+    const simOut = document.createElement("div");
+    simOut.className = "preview-arb-sim-out";
+
+    function rodarSimulacaoPreview() {
+      const res = simularAmostraArbitro(arb, 20);
+      simOut.innerHTML = `
+        <div class="preview-arb-sim-grid">
+          <div><span>🟨 Amarelos</span><strong>${res.amarelos}</strong></div>
+          <div><span>🟨🟥 2º Amarelo</span><strong>${res.segundosAmarelos}</strong></div>
+          <div><span>🟥 Vermelho direto</span><strong>${res.vermelhosDiretos}</strong></div>
+          <div><span>🗣️ Só advertência</span><strong>${res.advertencias}</strong></div>
+          <div><span>🎯 Pênaltis marcados</span><strong>${res.penaltisMarcados} / ${res.penaltisMarcados + res.penaltisIgnorados}</strong></div>
+          <div><span>⏱️ Acréscimo médio</span><strong>+${res.acrescimoMedio}′</strong></div>
+        </div>
+        <ul class="preview-arb-sim-log">
+          ${res.exemplos.map((x) => `<li>${x}</li>`).join("")}
+        </ul>`;
+    }
+
+    btnSim.addEventListener("click", rodarSimulacaoPreview);
+    btnJogar.addEventListener("click", () => {
+      arbitroForcadoProximoJogo = arb;
+      if (previewOv) previewOv.hidden = true;
+      esconderTodasTelasMenu();
+      idSelecaoJogadorEscolhida = "bra";
+      idSelecaoCpuEscolhida = "arg";
+      if (typeof window.__qwertyFootballEntrarJogo === "function") {
+        window.__qwertyFootballEntrarJogo();
+      }
+      window.scrollTo(0, 0);
+    });
+
+    acoes.append(btnSim, btnJogar);
+    detalhe.append(acoes, simOut);
+    rodarSimulacaoPreview();
+
+    layout.append(lista, detalhe);
+    previewBody.appendChild(layout);
+  }
+
+  function abrirPreviewSandbox() {
+    if (!previewOv) return;
+    renderPreviewArbitros();
+    previewOv.hidden = false;
+  }
+
+  btnMenuPreview?.addEventListener("click", abrirPreviewSandbox);
+  previewFechar?.addEventListener("click", () => {
+    if (previewOv) previewOv.hidden = true;
+  });
+  previewOv?.addEventListener("click", (e) => {
+    if (e.target === previewOv) previewOv.hidden = true;
+  });
+
+  if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1") {
+    abrirPreviewSandbox();
+  }
+})();
