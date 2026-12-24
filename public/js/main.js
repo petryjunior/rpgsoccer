@@ -9883,7 +9883,7 @@ atualizarBtnCentroRodada();
   /** @type {string[]} */
   let seqAlvo = [];
   let idxLetra = 0;
-  /** @type {{ icone: string, titulo: string, ok: boolean, resumo: string }[]} */
+  /** @type {{ dia?: number, icone: string, titulo: string, ok: boolean, resumo: string }[]} */
   let historico = [];
 
   // Estado Space
@@ -10101,6 +10101,7 @@ atualizarBtnCentroRodada();
       abrigo = Math.max(0, Math.min(100, abrigo + (d.abrigo ?? 0)));
       moral = Math.max(0, Math.min(100, moral + (d.moral ?? 0)));
       historico.push({
+        dia: et.dia,
         icone: et.icone,
         titulo: `Dia ${et.dia} (${et.periodo}) · ${et.jogadorNome}: ${et.titulo}`,
         ok,
@@ -10108,6 +10109,56 @@ atualizarBtnCentroRodada();
       });
     }
     atualizarHud();
+  }
+
+  function mostrarResumoFimDeDiaIlha(diaConcluido) {
+    limparTimers();
+    aguardandoInicio = true;
+    aguardandoTeclas = false;
+    falhouPorErro = false;
+    atualizarHud();
+
+    const itensDia = historico.filter((h) => h.dia === diaConcluido);
+    if (promptIco) promptIco.textContent = "🌅";
+    if (promptTit) promptTit.textContent = `Fim do Dia ${diaConcluido}`;
+    if (promptDesc) {
+      const listaHtml = itensDia
+        .map(
+          (h) =>
+            `<li class="${h.ok ? "carreira-tarefa-ok" : "carreira-tarefa-falha"}"><span class="carreira-tarefa-status">${h.ok ? "✓" : "✗"}</span><span class="carreira-tarefa-ico">${h.icone}</span><span class="carreira-tarefa-txt">${escapeHtml(h.titulo)}</span><span class="carreira-tarefa-res">${escapeHtml(h.resumo)}</span></li>`,
+        )
+        .join("");
+      promptDesc.innerHTML = `<ul class="carreira-tarefas-log" style="margin-bottom:0.55rem">${listaHtml}</ul><span style="font-size:0.8rem;color:var(--muted)">Consumo da noite: -4 🍖 · Estoque atual: 🍖 ${comida} · ⛺ ${abrigo} · 🧠 ${moral}</span>`;
+    }
+    if (promptFb) promptFb.textContent = "Respire fundo antes de encarar o próximo dia.";
+    if (barra) {
+      barra.style.transition = "none";
+      barra.style.transform = "scaleX(1)";
+      barra.classList.remove("qte-barra--acerto", "qte-barra--falha");
+    }
+    if (keycapsWrap) {
+      keycapsWrap.replaceChildren();
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn pri btn-carreira-comecar";
+      btn.textContent = `Começar Dia ${diaConcluido + 1}`;
+      btn.addEventListener("click", comecarAposPreparo);
+      keycapsWrap.appendChild(btn);
+    }
+  }
+
+  function avancarAposEtapa() {
+    if (modo === "island" && (comida <= 0 || abrigo <= 0 || moral <= 0)) {
+      finalizarTwist();
+      return;
+    }
+    const etAtual = idxEtapa >= 0 ? etapas[idxEtapa] : null;
+    const proxEt = etapas[idxEtapa + 1] ?? null;
+    if (modo === "island" && etAtual && proxEt && proxEt.dia > etAtual.dia) {
+      mostrarResumoFimDeDiaIlha(etAtual.dia);
+      return;
+    }
+    proximaEtapa();
   }
 
   function proximaEtapa() {
@@ -10170,14 +10221,14 @@ atualizarBtnCentroRodada();
       timerEtapa = setTimeout(() => {
         if (!ativo) return;
         if (falhouPorErro) {
-          proximaEtapa();
+          avancarAposEtapa();
           return;
         }
         aplicarResultadoEtapa(false, "Tempo esgotado");
         if (promptFb) promptFb.textContent = et.msgFalha;
         barra?.classList.add("qte-barra--falha");
         renderKeycaps(idxLetra);
-        timerProx = setTimeout(proximaEtapa, 950);
+        timerProx = setTimeout(avancarAposEtapa, 950);
       }, tempoMs);
     }, leituraMs);
   }
@@ -10195,7 +10246,7 @@ atualizarBtnCentroRodada();
         aplicarResultadoEtapa(true, "");
         barra?.classList.add("qte-barra--acerto");
         if (promptFb) promptFb.textContent = et.msgAcerto;
-        timerProx = setTimeout(proximaEtapa, 850);
+        timerProx = setTimeout(avancarAposEtapa, 850);
       }
     } else {
       falhouPorErro = true;
