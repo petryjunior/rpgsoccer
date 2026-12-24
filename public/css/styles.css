@@ -1,14 +1,17 @@
 :root {
-  --bg: #0e1419;
-  --painel: #151d26;
-  --borda: #2a3544;
-  --texto: #e8eef4;
-  --muted: #8b9aab;
-  --verde: #1f6f4a;
-  --verde-claro: #2d9d6c;
-  --acento: #c9a227;
-  --perigo: #c44c4c;
-  --font: "Segoe UI", system-ui, sans-serif;
+  --bg: #0a0f14;
+  --bg-elevado: #101821;
+  --painel: #131c26;
+  --borda: rgba(148, 179, 209, 0.16);
+  --borda-forte: rgba(148, 179, 209, 0.28);
+  --texto: #edf3f8;
+  --muted: #8fa3b8;
+  --verde: #197a50;
+  --verde-claro: #27b376;
+  --acento: #e5b949;
+  --perigo: #d65454;
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Chakra Petch", "Inter", "Segoe UI", system-ui, sans-serif;
 }
 
 *,
@@ -21,9 +24,14 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--font);
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(39, 179, 118, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 35% at 85% 100%, rgba(229, 185, 73, 0.06) 0%, transparent 60%);
+  background-attachment: fixed;
   color: var(--texto);
   line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
 .topo {
@@ -3398,4 +3406,437 @@ body {
   .qte-teclado-row {
     gap: 0.18rem;
   }
+}
+
+/* ==========================================================================
+   Phase 2: Modern Sports Visual Refresh (Typography, Menu, Cards, Scoreboard)
+   ========================================================================== */
+
+.topo h1,
+.tela-inicio-marca,
+.tela-menu-titulo,
+.placar,
+.qte-letra-gigante,
+.modal-duelo h2,
+.gol-titulo {
+  font-family: var(--font-display);
+}
+
+.tela-menu {
+  background-color: transparent;
+}
+
+.tela-inicio-card {
+  max-width: 29rem;
+  padding: 2rem 1.75rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(21, 31, 42, 0.92) 0%, rgba(14, 21, 29, 0.96) 100%);
+  border: 1px solid var(--borda);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tela-inicio-hero {
+  margin-bottom: 1.5rem;
+}
+
+.tela-inicio-eyebrow {
+  display: inline-block;
+  padding: 0.22rem 0.7rem;
+  margin-bottom: 0.65rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #7ee3b5;
+  background: rgba(39, 179, 118, 0.14);
+  border: 1px solid rgba(39, 179, 118, 0.32);
+}
+
+.tela-inicio-marca {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  color: var(--texto);
+}
+
+.tela-inicio-marca span {
+  color: var(--acento);
+}
+
+.tela-inicio-sub {
+  margin: 0.55rem 0 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.tela-menu-nav {
+  width: 100%;
+  gap: 0.65rem;
+}
+
+.menu-mod-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 0.85rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.18rem;
+  text-align: left;
+  border-radius: 11px;
+  border: 1px solid rgba(39, 179, 118, 0.35);
+  background: linear-gradient(135deg, rgba(25, 122, 80, 0.92) 0%, rgba(19, 92, 61, 0.95) 100%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.menu-mod-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(110, 231, 183, 0.55);
+  box-shadow: 0 8px 22px rgba(14, 116, 74, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  filter: brightness(1.06);
+}
+
+.menu-mod-btn--destaque {
+  border-color: rgba(229, 185, 73, 0.48);
+  background: linear-gradient(135deg, #1e8a59 0%, #165e40 65%, #2a5337 100%);
+  box-shadow: 0 6px 20px rgba(25, 122, 80, 0.32), inset 0 1px 0 rgba(229, 185, 73, 0.28);
+}
+
+.menu-mod-titulo {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.menu-mod-desc {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: rgba(237, 243, 248, 0.8);
+}
+
+.tela-menu-util-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borda);
+}
+
+.menu-util-btn {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.painel {
+  background: linear-gradient(180deg, rgba(21, 30, 40, 0.95) 0%, rgba(16, 23, 31, 0.98) 100%);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+}
+
+.modal-duelo,
+.cartao-gol {
+  border: 1px solid var(--borda-forte);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.btn {
+  border-radius: 9px;
+  transition: transform 0.1s ease, filter 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.campanha-hub-tabs {
+  gap: 0.45rem;
+}
+
+.campanha-hub-tab {
+  border-radius: 999px;
+  font-weight: 600;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.campanha-hub-tab--ativo {
+  box-shadow: 0 2px 10px rgba(39, 179, 118, 0.25);
+}
+
+.placar {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* ==========================================================================
+   Phase 2 (Part 2): Pickers, Convocação, Ranking Toolbar, Live Match & Hub
+   ========================================================================== */
+
+.tela-inicio-card {
+  max-width: 31rem;
+}
+
+.selecoes-filtro-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-bottom: 0.7rem;
+  text-align: left;
+}
+
+.selecoes-busca-input,
+.ranking-busca-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid var(--borda-forte);
+  background: rgba(10, 15, 20, 0.75);
+  color: var(--texto);
+  font-family: var(--font);
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.selecoes-busca-input:focus,
+.ranking-busca-input:focus {
+  border-color: var(--verde-claro);
+  box-shadow: 0 0 0 2px rgba(39, 179, 118, 0.22);
+}
+
+.selecoes-confed-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.selecoes-confed-pill {
+  padding: 0.22rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.selecoes-confed-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--texto);
+}
+
+.selecoes-confed-pill--ativa {
+  background: rgba(39, 179, 118, 0.22);
+  border-color: rgba(39, 179, 118, 0.6);
+  color: #a7f3d0;
+}
+
+.card-selecao[hidden] {
+  display: none !important;
+}
+
+.selecoes-acoes-sticky,
+#copa-passo-selecao .tela-menu-acoes,
+#campanha-passo-selecao .tela-menu-acoes {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 25;
+  margin-top: 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  background: rgba(14, 21, 29, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--borda-forte);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.selecoes-acoes-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.amistoso-resumo-escolha {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.amistoso-resumo-escolha--pronto {
+  color: #8ee6be;
+}
+
+/* Convocação: left-aligned rows & crisp tally */
+.campanha-jogador-linha {
+  justify-content: flex-start !important;
+  text-align: left !important;
+  gap: 0.6rem;
+}
+
+.campanha-jogador-meta {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.campanha-convocacao-contador {
+  display: inline-block;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--borda);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+}
+
+/* Ranking FIFA toolbar */
+.ranking-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ranking-toolbar .ranking-busca-input {
+  flex: 1 1 11rem;
+}
+
+.btn-ranking-minha-selecao {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+/* Live Match: collapsible help drawer, squad headers, hide empty JOGO slot */
+.hud-pausa:has(#btn-pausa[hidden]) {
+  display: none;
+}
+
+.lista-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.lista-cabecalho-stats {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.ajuda-partida-drawer {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: rgba(16, 24, 33, 0.72);
+  padding: 0.45rem 0.75rem;
+}
+
+.ajuda-partida-summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ajuda-partida-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ajuda-partida-summary::after {
+  content: "▾";
+  font-size: 0.85rem;
+  transition: transform 0.15s ease;
+}
+
+.ajuda-partida-drawer[open] .ajuda-partida-summary::after {
+  transform: rotate(180deg);
+}
+
+.ajuda-partida-body {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ajuda-partida-body .dica-jogo,
+.ajuda-partida-body .subs-tutorial {
+  margin: 0;
+}
+
+.log {
+  min-height: 15rem;
+}
+
+/* Campaign Hub polish: centered header flag, left-aligned group flags, clean Início card */
+.campanha-hub-cabecalho-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+}
+
+.campanha-hub-cabecalho-texto {
+  text-align: left;
+}
+
+.copa-tabela-grupo th:first-child,
+.copa-tabela-grupo td:first-child,
+.copa-tabela-mini th:first-child,
+.copa-tabela-mini td:first-child {
+  text-align: left !important;
+}
+
+.copa-tabela-grupo td .nome-com-bandeira,
+.copa-tabela-mini td .nome-com-bandeira {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+}
+
+#campanha-hub-pane-inicio .campanha-hub-secao {
+  padding: 0.95rem 1.15rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(25, 38, 52, 0.78) 0%, rgba(16, 24, 33, 0.88) 100%);
+  border: 1px solid var(--borda);
+  text-align: left;
+}
+
+#campanha-hub-pane-inicio .campanha-hub-secao-titulo {
+  margin-top: 0;
+}
+
+.campanha-hub-tabelas-proximo {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
 }

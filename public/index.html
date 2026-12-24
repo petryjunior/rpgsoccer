@@ -4,20 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>QWERTY Football</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
     <div id="tela-inicio" class="tela-menu tela-inicio">
-      <div class="tela-menu-inner">
-        <h1 class="tela-inicio-marca">QWERTY Football</h1>
+      <div class="tela-menu-inner tela-inicio-card">
+        <div class="tela-inicio-hero">
+          <span class="tela-inicio-eyebrow">FUTEBOL TÁTICO · QTE</span>
+          <h1 class="tela-inicio-marca">QWERTY <span>Football</span></h1>
+          <p class="tela-inicio-sub">Duelos por atributos, gestão de seleções e reflexos no teclado.</p>
+        </div>
         <nav class="tela-menu-nav" aria-label="Modos de jogo">
           <button
             type="button"
-            id="btn-menu-amistoso"
-            class="btn pri menu-mod-btn"
-            onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(i){i.style.display='none';i.setAttribute('hidden','');}if(c){c.style.display='none';c.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(a){a.style.removeProperty('display');a.removeAttribute('hidden');}var fn=window.__qwertyFootballAoAbrirAmistoso;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+            id="btn-menu-campanha"
+            class="btn pri menu-mod-btn menu-mod-btn--destaque"
+            onclick="(function(){var cfg=document.getElementById('tela-configuracoes');if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}var fn=window.__qwertyFootballAoAbrirCampanha;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
           >
-            Amistoso
+            <span class="menu-mod-titulo">Campanha</span>
+            <span class="menu-mod-desc">Temporadas, eliminatórias, Ranking FIFA e Copa</span>
           </button>
           <button
             type="button"
@@ -25,32 +36,36 @@
             class="btn pri menu-mod-btn"
             onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(i){i.style.display='none';i.setAttribute('hidden','');}if(a){a.style.display='none';a.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(c){c.style.removeProperty('display');c.removeAttribute('hidden');}var fn=window.__qwertyFootballAoAbrirCopa;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
           >
-            Copa do Mundo
+            <span class="menu-mod-titulo">Copa do Mundo</span>
+            <span class="menu-mod-desc">Torneio completo com 48 seleções</span>
           </button>
           <button
             type="button"
-            id="btn-menu-carregar-copa"
+            id="btn-menu-amistoso"
             class="btn pri menu-mod-btn"
-            onclick="(function(){var cfg=document.getElementById('tela-configuracoes');if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}var fn=window.__qwertyFootballAbrirTelaCarregarCopa;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+            onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(i){i.style.display='none';i.setAttribute('hidden','');}if(c){c.style.display='none';c.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(a){a.style.removeProperty('display');a.removeAttribute('hidden');}var fn=window.__qwertyFootballAoAbrirAmistoso;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
           >
-            Carregar Copa
+            <span class="menu-mod-titulo">Amistoso</span>
+            <span class="menu-mod-desc">Partida rápida entre quaisquer duas seleções</span>
           </button>
-          <button
-            type="button"
-            id="btn-menu-campanha"
-            class="btn pri menu-mod-btn"
-            onclick="(function(){var cfg=document.getElementById('tela-configuracoes');if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}var fn=window.__qwertyFootballAoAbrirCampanha;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
-          >
-            Campanha
-          </button>
-          <button
-            type="button"
-            id="btn-menu-configuracoes"
-            class="btn pri menu-mod-btn"
-            onclick="(function(){var i=document.getElementById('tela-inicio');var cfg=document.getElementById('tela-configuracoes');if(i){i.style.display='none';i.setAttribute('hidden','');}if(cfg){cfg.style.removeProperty('display');cfg.removeAttribute('hidden');}var fn=window.__qwertyFootballAoAbrirConfiguracoes;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
-          >
-            Configurações
-          </button>
+          <div class="tela-menu-util-row">
+            <button
+              type="button"
+              id="btn-menu-carregar-copa"
+              class="btn sec menu-util-btn"
+              onclick="(function(){var cfg=document.getElementById('tela-configuracoes');if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}var fn=window.__qwertyFootballAbrirTelaCarregarCopa;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+            >
+              Carregar Copa
+            </button>
+            <button
+              type="button"
+              id="btn-menu-configuracoes"
+              class="btn sec menu-util-btn"
+              onclick="(function(){var i=document.getElementById('tela-inicio');var cfg=document.getElementById('tela-configuracoes');if(i){i.style.display='none';i.setAttribute('hidden','');}if(cfg){cfg.style.removeProperty('display');cfg.removeAttribute('hidden');}var fn=window.__qwertyFootballAoAbrirConfiguracoes;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+            >
+              Configurações
+            </button>
+          </div>
         </nav>
       </div>
     </div>
@@ -313,24 +328,27 @@
           </section>
         </div>
         <p id="amistoso-erro" class="amistoso-erro" role="alert" hidden></p>
-        <div class="tela-menu-acoes">
-          <button
-            type="button"
-            id="btn-confirmar-amistoso"
-            class="btn pri"
-            disabled
-            onclick="if(this.disabled)return;var g=window.__qwertyFootballEntrarJogo;if(typeof g==='function'){try{g();}catch(e){console.error(e);alert('Erro ao entrar no jogo — veja o console.');}}"
-          >
-            Ir para o jogo
-          </button>
-          <button
-            type="button"
-            id="btn-voltar-menu"
-            class="btn sec"
-            onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(a){a.style.display='none';a.setAttribute('hidden','');}if(c){c.style.display='none';c.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(i){i.style.removeProperty('display');i.removeAttribute('hidden');}})()"
-          >
-            Voltar
-          </button>
+        <div class="tela-menu-acoes selecoes-acoes-sticky">
+          <span id="amistoso-resumo-escolha" class="amistoso-resumo-escolha">Seu time × Adversário</span>
+          <div class="selecoes-acoes-botoes">
+            <button
+              type="button"
+              id="btn-confirmar-amistoso"
+              class="btn pri"
+              disabled
+              onclick="if(this.disabled)return;var g=window.__qwertyFootballEntrarJogo;if(typeof g==='function'){try{g();}catch(e){console.error(e);alert('Erro ao entrar no jogo — veja o console.');}}"
+            >
+              Ir para o jogo
+            </button>
+            <button
+              type="button"
+              id="btn-voltar-menu"
+              class="btn sec"
+              onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(a){a.style.display='none';a.setAttribute('hidden','');}if(c){c.style.display='none';c.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(i){i.style.removeProperty('display');i.removeAttribute('hidden');}})()"
+            >
+              Voltar
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -539,7 +557,10 @@
           </h2>
           <div class="painel-esq-listas">
             <section class="bloco-elenco" aria-labelledby="tit-titulares">
-              <h3 id="tit-titulares">Titulares</h3>
+              <div class="lista-cabecalho">
+                <h3 id="tit-titulares">Titulares</h3>
+                <span class="lista-cabecalho-stats" title="Ataque / Defesa">ATQ / DEF</span>
+              </div>
               <ul id="time-jogador-tit" class="lista-jogadores"></ul>
             </section>
             <section class="bloco-elenco" aria-labelledby="tit-reservas">
@@ -612,25 +633,30 @@
             </div>
           </div>
 
-          <div class="dica-jogo">
-            <strong>Como funciona:</strong> em cada lance, leia o contexto e use <strong>Iniciar o duelo</strong>; só
-            então vêm a contagem e a <strong>letra A–Z</strong>. O botão central inicia a partida; após o fim do
-            jogo use <strong>Nova partida</strong> para ajustar o time e depois <strong>Iniciar partida</strong>; no
-            intervalo vira <strong>Começar 2º tempo</strong>. Entre lances o relógio corre devagar.
-          </div>
+          <details class="ajuda-partida-drawer">
+            <summary class="ajuda-partida-summary">Como jogar &amp; substituições</summary>
+            <div class="ajuda-partida-body">
+              <div class="dica-jogo">
+                <strong>Como funciona:</strong> em cada lance, leia o contexto e use <strong>Iniciar o duelo</strong>; só
+                então vêm a contagem e a <strong>letra A–Z</strong>. O botão central inicia a partida; após o fim do
+                jogo use <strong>Nova partida</strong> para ajustar o time e depois <strong>Iniciar partida</strong>; no
+                intervalo vira <strong>Começar 2º tempo</strong>. Entre lances o relógio corre devagar.
+              </div>
 
-          <div class="subs-tutorial" role="note">
-            <p class="subs-tutorial-titulo">Montar escalação</p>
-            <p class="subs-tutorial-passos">
-              Clique em um <strong>titular</strong> e depois em um <strong>reserva</strong> (ou o contrário) para
-              trocar.
-            </p>
-            <p class="subs-tutorial-meta">
-              <span class="subs-tutorial-rotulo">Antes do apito:</span> trocas ilimitadas.
-              <span class="subs-tutorial-rotulo">Na partida:</span> com o lance fechado ou em <strong>Pausar</strong>,
-              até 5 substituições. No banco, no máximo 2 goleiros.
-            </p>
-          </div>
+              <div class="subs-tutorial" role="note">
+                <p class="subs-tutorial-titulo">Montar escalação</p>
+                <p class="subs-tutorial-passos">
+                  Clique em um <strong>titular</strong> e depois em um <strong>reserva</strong> (ou o contrário) para
+                  trocar.
+                </p>
+                <p class="subs-tutorial-meta">
+                  <span class="subs-tutorial-rotulo">Antes do apito:</span> trocas ilimitadas.
+                  <span class="subs-tutorial-rotulo">Na partida:</span> com o lance fechado ou em <strong>Pausar</strong>,
+                  até 5 substituições. No banco, no máximo 2 goleiros.
+                </p>
+              </div>
+            </div>
+          </details>
 
           <div id="log" class="log" role="log" aria-live="polite"></div>
         </section>
@@ -641,7 +667,10 @@
             <span id="nome-selecao-cpu-painel">—</span>
           </h2>
           <div class="painel-dir-listas">
-            <h3>Titulares</h3>
+            <div class="lista-cabecalho">
+              <h3>Titulares</h3>
+              <span class="lista-cabecalho-stats" title="Ataque / Defesa">ATQ / DEF</span>
+            </div>
             <ul id="time-cpu-tit" class="lista-jogadores"></ul>
             <h3>Reservas</h3>
             <ul id="time-cpu-res" class="lista-jogadores reservas"></ul>

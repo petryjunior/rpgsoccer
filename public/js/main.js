@@ -4143,6 +4143,102 @@ function resetCopaUi() {
   }
 }
 
+function svgFallbackBandeira(codigo) {
+  const txt = String(codigo || "???").toUpperCase().slice(0, 3);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 32"><rect width="48" height="32" rx="4" fill="#1b2c3b"/><rect x="1" y="1" width="46" height="30" rx="3" fill="none" stroke="#27b376" stroke-opacity="0.55" stroke-width="1.5"/><text x="24" y="21" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#e8f3ee">${txt}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** @param {HTMLImageElement} img @param {string} codigo */
+function aplicarFallbackBandeira(img, codigo) {
+  img.addEventListener(
+    "error",
+    () => {
+      if (img.dataset.fallbackApplied) return;
+      img.dataset.fallbackApplied = "1";
+      img.src = svgFallbackBandeira(codigo);
+    },
+    { once: true },
+  );
+}
+
+/** @param {string} s */
+function normalizarBuscaTexto(s) {
+  return String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Insere barra de busca + filtro por confederação acima de uma grade `.selecoes-cards`.
+ * @param {HTMLElement | null} wrap
+ */
+function anexarFiltroSelecoes(wrap) {
+  if (!wrap || !wrap.parentElement) return;
+  const barId = `${wrap.id}-filtro-bar`;
+  const existing = document.getElementById(barId);
+  if (existing) {
+    const inp = existing.querySelector("input");
+    if (inp instanceof HTMLInputElement) inp.value = "";
+    existing.querySelectorAll(".selecoes-confed-pill").forEach((p, idx) => {
+      p.classList.toggle("selecoes-confed-pill--ativa", idx === 0);
+    });
+    return;
+  }
+
+  const bar = document.createElement("div");
+  bar.id = barId;
+  bar.className = "selecoes-filtro-bar";
+
+  const inp = document.createElement("input");
+  inp.type = "search";
+  inp.className = "selecoes-busca-input";
+  inp.placeholder = "Buscar seleção…";
+  inp.setAttribute("aria-label", "Buscar seleção por nome ou sigla");
+  inp.autocomplete = "off";
+
+  const pills = document.createElement("div");
+  pills.className = "selecoes-confed-pills";
+  pills.setAttribute("role", "group");
+  pills.setAttribute("aria-label", "Filtrar por confederação");
+
+  let confedAtiva = "TODAS";
+  const confeds = ["TODAS", "CONMEBOL", "UEFA", "CONCACAF", "CAF", "AFC", "OFC"];
+
+  function aplicarFiltro() {
+    const q = normalizarBuscaTexto(inp.value);
+    wrap.querySelectorAll(".card-selecao").forEach((el) => {
+      if (!(el instanceof HTMLElement)) return;
+      const conf = el.dataset.confed || "";
+      const busca = el.dataset.busca || "";
+      const okConf = confedAtiva === "TODAS" || conf === confedAtiva;
+      const okTexto = !q || busca.includes(q);
+      el.hidden = !(okConf && okTexto);
+    });
+  }
+
+  for (const ck of confeds) {
+    const p = document.createElement("button");
+    p.type = "button";
+    p.className = "selecoes-confed-pill" + (ck === "TODAS" ? " selecoes-confed-pill--ativa" : "");
+    p.textContent = ck === "TODAS" ? "Todas" : ck;
+    p.addEventListener("click", () => {
+      confedAtiva = ck;
+      pills.querySelectorAll(".selecoes-confed-pill").forEach((b) => {
+        b.classList.toggle("selecoes-confed-pill--ativa", b === p);
+      });
+      aplicarFiltro();
+    });
+    pills.appendChild(p);
+  }
+
+  inp.addEventListener("input", aplicarFiltro);
+  bar.append(inp, pills);
+  wrap.parentElement.insertBefore(bar, wrap);
+}
+
 function montarCardsCopaSelecao() {
   if (!els.copaCardsJogador) return;
   els.copaCardsJogador.replaceChildren();
@@ -4151,12 +4247,15 @@ function montarCardsCopaSelecao() {
     btn.type = "button";
     btn.className = "card-selecao";
     btn.dataset.selecaoId = s.id;
+    btn.dataset.confed = dadosTorneioContinental(s.id).key;
+    btn.dataset.busca = normalizarBuscaTexto(`${s.nome} ${s.id} ${s.iso}`);
     const img = document.createElement("img");
     img.src = urlBandeira(s.iso, 160);
     img.alt = `Bandeira de ${s.nome}`;
     img.width = 88;
     img.height = 66;
     img.loading = "lazy";
+    aplicarFallbackBandeira(img, s.id);
     const span = document.createElement("span");
     span.className = "card-selecao-nome";
     span.textContent = s.nome;
@@ -4173,6 +4272,7 @@ function montarCardsCopaSelecao() {
     });
     els.copaCardsJogador.appendChild(btn);
   }
+  anexarFiltroSelecoes(els.copaCardsJogador);
 }
 
 function confirmarConvocacaoCopaEIniciarSorteio() {
@@ -5552,14 +5652,32 @@ function pintarCampanhaHubRankingPane() {
   garantirCampanhaFifaRankingNoEstado(campanhaEstadoMemoria, null);
   const est = campanhaEstadoMemoria;
   const pid = est.selecaoId;
+  const metaHumano = selecaoPorId(pid);
   const linhas = linhasRankingFifaOrdenadas(est);
   const root = els.campanhaHubRankingConteudo;
   root.replaceChildren();
+
   const intro = document.createElement("p");
   intro.className = "tela-menu-sub campanha-hub-ranking-intro";
   intro.textContent =
     "Ranking FIFA (campanha): referência inicial inspirada em maio de 2026; depois das partidas neste save os pontos evoluem (modelo Elo simplificado), com maior impacto nos torneios oficiais e na Copa.";
   root.appendChild(intro);
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "ranking-toolbar";
+  const inp = document.createElement("input");
+  inp.type = "search";
+  inp.className = "ranking-busca-input";
+  inp.placeholder = "Filtrar seleção…";
+  inp.setAttribute("aria-label", "Filtrar seleções no Ranking FIFA");
+  inp.autocomplete = "off";
+
+  const btnIrMinha = document.createElement("button");
+  btnIrMinha.type = "button";
+  btnIrMinha.className = "btn sec btn-ranking-minha-selecao";
+  btnIrMinha.textContent = `Ir para ${metaHumano?.nome ?? "minha seleção"}`;
+  toolbar.append(inp, btnIrMinha);
+  root.appendChild(toolbar);
 
   const table = document.createElement("table");
   table.className = "campanha-hub-ranking-tabela";
@@ -5575,16 +5693,22 @@ function pintarCampanhaHubRankingPane() {
   table.appendChild(thead);
   const tbody = document.createElement("tbody");
   let ordemDisplay = 0;
+  /** @type {HTMLTableRowElement | null} */
+  let linhaHumano = null;
   for (let i = 0; i < linhas.length; i++) {
     const row = linhas[i];
     const anterior = linhas[i - 1];
     if (i === 0 || row.pontos !== anterior.pontos) ordemDisplay = i + 1;
     const tr = document.createElement("tr");
-    if (row.id === pid) tr.classList.add("campanha-hub-ranking-linha-humano");
+    const meta = selecaoPorId(row.id);
+    tr.dataset.busca = normalizarBuscaTexto(`${meta?.nome ?? row.id} ${row.id}`);
+    if (row.id === pid) {
+      tr.classList.add("campanha-hub-ranking-linha-humano");
+      linhaHumano = tr;
+    }
     const tdPos = document.createElement("td");
     tdPos.textContent = String(ordemDisplay);
     const tdNome = document.createElement("td");
-    const meta = selecaoPorId(row.id);
     const sp = document.createElement("span");
     preencherSpanNomeComBandeiraCampanha(sp, meta, row.id);
     tdNome.appendChild(sp);
@@ -5595,6 +5719,23 @@ function pintarCampanhaHubRankingPane() {
   }
   table.appendChild(tbody);
   root.appendChild(table);
+
+  function filtrarLinhas() {
+    const q = normalizarBuscaTexto(inp.value);
+    tbody.querySelectorAll("tr").forEach((tr) => {
+      const b = tr.dataset.busca || "";
+      tr.hidden = Boolean(q) && !b.includes(q);
+    });
+  }
+
+  inp.addEventListener("input", filtrarLinhas);
+  btnIrMinha.addEventListener("click", () => {
+    if (inp.value) {
+      inp.value = "";
+      filtrarLinhas();
+    }
+    linhaHumano?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
 }
 
 /** @param {"inicio"|"competicoes"|"calendario"|"campeoes"|"ranking"} vista */
@@ -5668,6 +5809,7 @@ function preencherSpanNomeComBandeiraCampanha(sp, meta, fallbackNome) {
   img.width = 24;
   img.height = 16;
   img.loading = "lazy";
+  aplicarFallbackBandeira(img, meta?.id ?? fallbackNome);
   sp.append(img, document.createTextNode(` ${nome}`));
 }
 
@@ -5911,13 +6053,26 @@ function pintarCampanhaConvocacaoLista() {
   atualizarUiConvocacaoContador();
 }
 
+function formatarContadorConvocacaoPorPosicao(idsSelecionados, listaJogadores) {
+  const map = new Map(listaJogadores.map((x) => [x.id, x]));
+  const c = { goleiro: 0, zagueiro: 0, meia: 0, atacante: 0 };
+  for (const id of idsSelecionados) {
+    const j = map.get(id);
+    if (j && j.posicao in c) c[j.posicao]++;
+  }
+  return `${idsSelecionados.size} / 23 · GOL ${c.goleiro} · ZAG ${c.zagueiro} · MEI ${c.meia} · ATA ${c.atacante}`;
+}
+
 function atualizarUiConvocacaoContador() {
-  const n = campanhaConvocadosPendentes.size;
-  if (els.campanhaConvocacaoContador) els.campanhaConvocacaoContador.textContent = `${n} / 23`;
+  const jogadores = campanhaEstadoMemoria?.jogadores ?? [];
+  if (els.campanhaConvocacaoContador) {
+    els.campanhaConvocacaoContador.textContent = formatarContadorConvocacaoPorPosicao(
+      campanhaConvocadosPendentes,
+      jogadores,
+    );
+  }
   if (els.btnCampanhaConfirmarConvocacao) {
-    const map = campanhaEstadoMemoria
-      ? new Map(campanhaEstadoMemoria.jogadores.map((x) => [x.id, x]))
-      : new Map();
+    const map = new Map(jogadores.map((x) => [x.id, x]));
     const v = validarConvocacao23([...campanhaConvocadosPendentes], map);
     els.btnCampanhaConfirmarConvocacao.disabled = !v.ok;
   }
@@ -5983,8 +6138,12 @@ function pintarCopaConvocacaoLista() {
 }
 
 function atualizarUiCopaConvocacaoContador() {
-  const n = copaConvocadosPendentesCopa.size;
-  if (els.copaConvocacaoContador) els.copaConvocacaoContador.textContent = `${n} / 23`;
+  if (els.copaConvocacaoContador) {
+    els.copaConvocacaoContador.textContent = formatarContadorConvocacaoPorPosicao(
+      copaConvocadosPendentesCopa,
+      copaElencoPool,
+    );
+  }
   if (els.btnCopaSortearGrupos) {
     const map = new Map(copaElencoPool.map((x) => [x.id, x]));
     const v = validarConvocacao23([...copaConvocadosPendentesCopa], map);
@@ -6007,12 +6166,15 @@ function montarCardsSelecaoCampanha() {
     btn.type = "button";
     btn.className = "card-selecao";
     btn.dataset.selecaoId = s.id;
+    btn.dataset.confed = dadosTorneioContinental(s.id).key;
+    btn.dataset.busca = normalizarBuscaTexto(`${s.nome} ${s.id} ${s.iso}`);
     const img = document.createElement("img");
     img.src = urlBandeira(s.iso, 160);
     img.alt = `Bandeira de ${s.nome}`;
     img.width = 88;
     img.height = 66;
     img.loading = "lazy";
+    aplicarFallbackBandeira(img, s.id);
     const span = document.createElement("span");
     span.className = "card-selecao-nome";
     span.textContent = s.nome;
@@ -6029,6 +6191,7 @@ function montarCardsSelecaoCampanha() {
     });
     els.campanhaCardsSelecao.appendChild(btn);
   }
+  anexarFiltroSelecoes(els.campanhaCardsSelecao);
 }
 
 function abrirTelaCampanhaMenuInicial() {
@@ -8161,12 +8324,15 @@ function montarCardsAmistoso() {
       btn.type = "button";
       btn.className = "card-selecao";
       btn.dataset.selecaoId = s.id;
+      btn.dataset.confed = dadosTorneioContinental(s.id).key;
+      btn.dataset.busca = normalizarBuscaTexto(`${s.nome} ${s.id} ${s.iso}`);
       const img = document.createElement("img");
       img.src = urlBandeira(s.iso, 160);
       img.alt = `Bandeira de ${s.nome}`;
       img.width = 88;
       img.height = 66;
       img.loading = "lazy";
+      aplicarFallbackBandeira(img, s.id);
       const span = document.createElement("span");
       span.className = "card-selecao-nome";
       span.textContent = s.nome;
@@ -8182,6 +8348,7 @@ function montarCardsAmistoso() {
       });
       wrap.appendChild(btn);
     }
+    anexarFiltroSelecoes(wrap);
   };
   montarColuna("jogador");
   montarColuna("cpu");
@@ -8199,6 +8366,13 @@ function sincronizarEscolhaAmistoso() {
   btn.disabled = !podeIr;
   if (podeIr) btn.removeAttribute("disabled");
   else btn.setAttribute("disabled", "");
+  const resumoEl = document.getElementById("amistoso-resumo-escolha");
+  if (resumoEl) {
+    const nJ = idSelecaoJogadorEscolhida ? selecaoPorId(idSelecaoJogadorEscolhida)?.nome ?? "—" : "Seu time";
+    const nC = idSelecaoCpuEscolhida ? selecaoPorId(idSelecaoCpuEscolhida)?.nome ?? "—" : "Adversário";
+    resumoEl.textContent = `${nJ} × ${nC}`;
+    resumoEl.classList.toggle("amistoso-resumo-escolha--pronto", podeIr);
+  }
   const errEl = els.amistosoErro;
   if (errEl) {
     if (mesmo) {

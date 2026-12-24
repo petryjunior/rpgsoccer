@@ -553,14 +553,20 @@ export function forcaMediaSelecao(selecao) {
 }
 
 /**
+ * Simulação equilibrada por Poisson exponencial (estilo Dixon-Coles / Elo):
+ * - Times equivalentes (diff 0): ~35% / 29% / 35%, média ~1.12 × 1.12
+ * - Favorito moderado (+5): ~51% vitória (~1.5 × 0.9)
+ * - Favorito claro (+10): ~69% vitória (~2.0 × 0.65)
+ * - Grande favorito (+18 a +35): ~91–97% vitória (~3.2–4.1 × 0.3–0.4)
+ *
  * @param {number} fCasa @param {number} fFora
  * @param {() => number} rng
  */
 export function simularPlacar(fCasa, fFora, rng) {
-  const diff = (fCasa - fFora) / 22;
-  const base = 1.05;
-  const lc = Math.max(0.2, base + diff * 0.38);
-  const lv = Math.max(0.2, base - diff * 0.38);
+  const diff = Math.max(-24, Math.min(24, fCasa - fFora));
+  const base = 1.12;
+  const lc = Math.min(4.1, Math.max(0.22, base * Math.exp(diff * 0.058)));
+  const lv = Math.min(4.1, Math.max(0.22, base * Math.exp(-diff * 0.058)));
   return { gh: poisson(lc, rng), ga: poisson(lv, rng) };
 }
 
