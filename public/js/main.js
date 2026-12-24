@@ -181,7 +181,7 @@ import {
   gerarLancesCopaViaLactea,
   gerarDiasIlhaDeserta,
   sortearLetraTwist,
-} from "./plot-twists.js?v=neon7";
+} from "./plot-twists.js?v=neon9";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
@@ -9922,8 +9922,9 @@ atualizarBtnCentroRodada();
       const min = idxEtapa >= 0 && etapas[idxEtapa] ? `${etapas[idxEtapa].minuto}′` : "0′";
       metricasEl.innerHTML = `<span>🌍 ${golsTerra} × ${golsAlien} 👽</span><span>⏱️ ${min}</span><span>0.3G</span>`;
     } else {
-      const dia = Math.max(1, idxEtapa + 1);
-      metricasEl.innerHTML = `<span>📅 Dia ${idxEtapa < 0 ? "—" : dia}</span><span>🍖 ${comida}</span><span>⛺ ${abrigo}</span><span>🧠 ${moral}</span>`;
+      const et = idxEtapa >= 0 ? etapas[idxEtapa] : null;
+      const diaLabel = et ? `Dia ${et.dia} · ${et.periodo}` : "Dia 1";
+      metricasEl.innerHTML = `<span>📅 ${diaLabel}</span><span>🍖 ${comida}</span><span>⛺ ${abrigo}</span><span>🧠 ${moral}</span>`;
     }
   }
 
@@ -9985,23 +9986,24 @@ atualizarBtnCentroRodada();
       }
     } else {
       const sobreviveu = comida > 0 && abrigo > 0 && moral > 0;
+      const totalDiasPassados = etapas.length ? etapas[etapas.length - 1].dia : 3;
       if (resumoIco) resumoIco.textContent = sobreviveu ? "🛶" : "🥥";
       if (resumoTit) {
         resumoTit.textContent = sobreviveu
           ? "Resgatados no Pacífico!"
-          : "Resgatados por Um Pesqueiro!";
+          : "Resgate de Emergência!";
       }
       if (resumoTxt) {
         resumoTxt.textContent = sobreviveu
-          ? `Após ${etapas.length} dias de sobrevivência selvagem, a seleção volta 6 meses atrasada para as Eliminatórias — mais casca-grossa do que nunca!`
-          : "Os recursos acabaram na reta final, mas um barco pesqueiro encontrou a seleção acenando com os coletes de treino!";
+          ? `Após ${totalDiasPassados} dias de sobrevivência selvagem na ilha, a seleção volta para as Eliminatórias mais casca-grossa do que nunca!`
+          : "Os recursos da ilha chegaram a zero, mas um barco pesqueiro encontrou a seleção acenando com os coletes de treino!";
       }
       if (resumoStats) {
         resumoStats.innerHTML = `
           <div><span>🍖 Comida</span><strong>${comida}</strong></div>
           <div><span>⛺ Abrigo</span><strong>${abrigo}</strong></div>
           <div><span>🧠 Moral</span><strong>${moral}</strong></div>
-          <div><span>Dias Vencidos</span><strong>${acertos} / ${etapas.length}</strong></div>`;
+          <div><span>Eventos Vencidos</span><strong>${acertos} / ${historico.length}</strong></div>`;
       }
     }
 
@@ -10050,12 +10052,14 @@ atualizarBtnCentroRodada();
       }
     } else {
       const d = ok ? et.okDelta : et.falhaDelta;
-      comida = Math.max(0, Math.min(100, comida + (d.comida ?? 0)));
+      // Na virada da noite, há pequeno consumo natural de comida
+      const consumoNoite = et.periodo === "Noite" ? -4 : 0;
+      comida = Math.max(0, Math.min(100, comida + (d.comida ?? 0) + consumoNoite));
       abrigo = Math.max(0, Math.min(100, abrigo + (d.abrigo ?? 0)));
       moral = Math.max(0, Math.min(100, moral + (d.moral ?? 0)));
       historico.push({
         icone: et.icone,
-        titulo: `Dia ${et.dia}: ${et.titulo}`,
+        titulo: `Dia ${et.dia} (${et.periodo}) · ${et.jogadorNome}: ${et.titulo}`,
         ok,
         resumo: ok ? "Sobreviveu ✓" : motivoFalha,
       });
@@ -10065,6 +10069,10 @@ atualizarBtnCentroRodada();
 
   function proximaEtapa() {
     limparTimers();
+    if (modo === "island" && (comida <= 0 || abrigo <= 0 || moral <= 0)) {
+      finalizarTwist();
+      return;
+    }
     idxEtapa++;
     if (idxEtapa >= etapas.length) {
       finalizarTwist();
@@ -10080,9 +10088,19 @@ atualizarBtnCentroRodada();
     if (promptIco) promptIco.textContent = et.icone;
     if (promptTit) {
       promptTit.textContent =
-        modo === "space" ? `${et.minuto}′ — ${et.titulo}` : `Dia ${et.dia} — ${et.titulo}`;
+        modo === "space"
+          ? `${et.minuto}′ — ${et.titulo}`
+          : `Dia ${et.dia} (${et.periodo}) — ${et.titulo}`;
     }
-    if (promptDesc) promptDesc.textContent = et.descricao;
+    if (promptDesc) {
+      if (modo === "island" && et.jogadorNome) {
+        const attrLab = et.atributo === "ataque" ? "ATQ" : "DEF";
+        const attrIco = et.atributo === "ataque" ? "⚔️" : "🛡️";
+        promptDesc.innerHTML = `<span class="evento-efeito-chip" style="display:inline-block;margin-bottom:0.45rem">${attrIco} ${escapeHtml(et.jogadorNome)} (${escapeHtml(et.jogadorPos)}) · ${attrLab} ${et.jogadorStat}</span><br/>${escapeHtml(et.descricao)}`;
+      } else {
+        promptDesc.textContent = et.descricao;
+      }
+    }
     if (promptFb) promptFb.textContent = "Leia a situação e prepare-se…";
     if (keycapsWrap) {
       keycapsWrap.innerHTML = `<span class="carreira-aguarde-pill">⏳ Prepare-se…</span>`;
@@ -10211,11 +10229,11 @@ atualizarBtnCentroRodada();
         promptDesc.textContent = `Uma armada alienígena paira sobre o estádio. Se perdermos, o planeta vira estacionamento orbital! Destaques da Seleção da Terra: ${nomes}.`;
       }
     } else {
-      const nomesElenco =
-        campanhaEstadoMemoria?.jogadores?.slice(0, 6).map((j) => j.nome) ??
-        SELECOES.find((s) => s.id === "bra")?.titulares.slice(0, 6).map((j) => j.nome) ??
-        [];
-      etapas = gerarDiasIlhaDeserta(nomesElenco);
+      const jogadoresElenco =
+        campanhaEstadoMemoria?.jogadores?.length
+          ? campanhaEstadoMemoria.jogadores
+          : SELECOES.find((s) => s.id === "bra")?.titulares ?? [];
+      etapas = gerarDiasIlhaDeserta(jogadoresElenco);
       if (iconeEl) iconeEl.textContent = "🏝️";
       if (tituloEl) tituloEl.textContent = "Perdidos no Pacífico";
       if (subEl) subEl.textContent = "Sobrevivência na Ilha Deserta";
