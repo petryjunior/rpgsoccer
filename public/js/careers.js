@@ -7,7 +7,7 @@ import { SELECOES } from "./national-teams.js";
 import {
   linhasRankingFifaOrdenadas,
   criarRankingFifaInicialTodos,
-} from "./campaign-fifa-ranking.js";
+} from "./campaign-fifa-ranking.js?v=neon2";
 
 const CAREER_PROGRESS_KEY = "qwerty-football-alt-careers-v2";
 

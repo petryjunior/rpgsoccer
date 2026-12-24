@@ -67,7 +67,7 @@ import {
   completarIdsCopaAte48,
   montarEstadoCopaCom48Ids,
   simularResultadoEliminatorioCopaCpu,
-} from "./world-cup.js";
+} from "./world-cup.js?v=neon2";
 import {
   carregarEstadoDoSave,
   gravarNovoSaveCopa,
@@ -87,7 +87,7 @@ import {
   setTecladoVirtualModo,
   deveMostrarTecladoVirtualQte,
   isDispositivoTouch,
-} from "./game-settings.js";
+} from "./game-settings.js?v=neon2";
 import {
   carregarCampanhaAtiva,
   salvarCampanhaAtiva,
@@ -134,13 +134,13 @@ import {
   registrarCampeaoCopaMundialCampanha,
   registrarCampeoesContinentaisAnoCampanha,
   listarCampeoesCampanhaOrdenados,
-} from "./campaign.js";
+} from "./campaign.js?v=neon2";
 import {
   aplicarRankingFifaAposEventoCalendarioCampanha,
   aplicarRankingFifaAposCopaCampanhaNoEstado,
   garantirCampanhaFifaRankingNoEstado,
   linhasRankingFifaOrdenadas,
-} from "./campaign-fifa-ranking.js";
+} from "./campaign-fifa-ranking.js?v=neon2";
 import {
   ARBITROS,
   arbitroPorId,
@@ -150,7 +150,7 @@ import {
   arbitroMarcaPenaltiNaArea,
   ajustarAcrescimosComArbitro,
   simularAmostraArbitro,
-} from "./referees.js";
+} from "./referees.js?v=neon2";
 import {
   EVENTOS_ALEATORIOS,
   CATEGORIA_EVENTO_LABEL,
@@ -160,7 +160,7 @@ import {
   sortearEventoAleatorio,
   registrarEventoAleatorioVisto,
   descreverEfeitosEventoAleatorio,
-} from "./random-events.js";
+} from "./random-events.js?v=neon2";
 import {
   CARREIRAS_ALT,
   carreiraPorId,
@@ -175,7 +175,7 @@ import {
   atualizarConfiancaDiretoria,
   gerarVagasSelecoesEmCrise,
   sortearLetraCarreira,
-} from "./careers.js";
+} from "./careers.js?v=neon2";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
