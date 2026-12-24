@@ -161,6 +161,17 @@ import {
   registrarEventoAleatorioVisto,
   descreverEfeitosEventoAleatorio,
 } from "./random-events.js";
+import {
+  PRATOS_CHEF,
+  EVENTOS_UBER,
+  carregarProgressoCarreirasAlt,
+  salvarProgressoCarreirasAlt,
+  tituloNivelChef,
+  tituloNivelUber,
+  atualizarConfiancaDiretoria,
+  gerarVagasSelecoesEmCrise,
+  sortearLetraCarreira,
+} from "./careers.js";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
@@ -5016,6 +5027,11 @@ function executarDisputaPenaltis() {
 }
 
 function esconderTodasTelasMenu() {
+  const tc = document.getElementById("tela-carreiras");
+  if (tc) {
+    tc.setAttribute("hidden", "");
+    tc.style.display = "none";
+  }
   if (els.telaInicio) {
     els.telaInicio.setAttribute("hidden", "");
     els.telaInicio.style.display = "none";
@@ -5121,6 +5137,32 @@ function finalizarCampanhaAposPartida() {
         golsJogador,
         golsCpu,
       );
+    }
+    if (ev.adversarioId) {
+      const tabRk = campanhaEstadoMemoria.campanhaFifaRanking ?? {};
+      const ptsH = tabRk[campanhaEstadoMemoria.selecaoId] ?? 1400;
+      const ptsA = tabRk[ev.adversarioId] ?? 1400;
+      const { novaConfianca } = atualizarConfiancaDiretoria(
+        campanhaEstadoMemoria.confiancaDiretoria ?? 75,
+        ptsH,
+        ptsA,
+        golsJogador,
+        golsCpu,
+      );
+      campanhaEstadoMemoria.confiancaDiretoria = novaConfianca;
+      const concluidos = (campanhaEstadoMemoria.eventos ?? []).filter((e) => e.concluido).length;
+      if (novaConfianca <= 15 && concluidos >= 3) {
+        const selAtual = selecaoPorId(campanhaEstadoMemoria.selecaoId);
+        campanhaEstadoMemoria.confiancaDiretoria = 75;
+        salvarCampanhaAtiva(campanhaEstadoMemoria);
+        setTimeout(() => {
+          if (typeof window.__qwertyFootballAbrirTelaCarreiras === "function") {
+            window.__qwertyFootballAbrirTelaCarreiras({
+              demitidoPor: selAtual?.nome ?? campanhaEstadoMemoria.selecaoId,
+            });
+          }
+        }, 50);
+      }
     }
   }
   if (ev && ev.campanhaMes != null) {
@@ -5964,10 +6006,17 @@ function pintarCampanhaHub() {
     const mesHub = proxEv?.campanhaMes ?? campanhaEstadoMemoria.mesAtual ?? 3;
     const dataHub = textoMesAno(mesHub, anoCalAtual);
     const iso = sel?.iso ?? "xx";
+    const conf = Math.round(campanhaEstadoMemoria.confiancaDiretoria ?? 75);
+    const confCls =
+      conf >= 60
+        ? "campanha-confianca--alta"
+        : conf >= 30
+          ? "campanha-confianca--media"
+          : "campanha-confianca--baixa";
     els.campanhaHubCabecalhoJogador.innerHTML = `<div class="campanha-hub-cabecalho-inner">
       <img class="campanha-hub-cab-flag" src="${urlBandeira(iso, 56)}" alt="" width="56" height="42" loading="lazy" />
       <div class="campanha-hub-cabecalho-texto">
-        <p class="campanha-hub-cabecalho-nome">${escapeHtml(nomeSel)}</p>
+        <p class="campanha-hub-cabecalho-nome">${escapeHtml(nomeSel)}<span class="campanha-confianca-pill ${confCls}" title="Confiança da diretoria (abaixo de 15% há risco de demissão)">Confiança ${conf}%</span></p>
         <p class="campanha-hub-cabecalho-data tela-menu-sub">${escapeHtml(dataHub)} · temporada ${campanhaEstadoMemoria.temporada ?? 1}</p>
       </div>
     </div>`;
@@ -8832,9 +8881,75 @@ atualizarBtnCentroRodada();
     previewBody.append(topBar, layout);
   }
 
+  function renderPreviewCarreiras() {
+    if (!previewBody) return;
+    previewBody.replaceChildren();
+    const prog = carregarProgressoCarreirasAlt();
+    const grid = document.createElement("div");
+    grid.className = "preview-carreiras-grid";
+
+    const boxDem = document.createElement("div");
+    boxDem.className = "preview-carreira-box";
+    boxDem.innerHTML = `
+      <h3>🚨 Demissão &amp; Mercado</h3>
+      <p>Simula uma demissão pela diretoria, gera propostas reais de seleções em crise no ranking e libera as carreiras alternativas.</p>`;
+    const btnDem = document.createElement("button");
+    btnDem.type = "button";
+    btnDem.className = "btn pri";
+    btnDem.textContent = "Simular Demissão";
+    btnDem.addEventListener("click", () => {
+      if (previewOv) previewOv.hidden = true;
+      if (typeof window.__qwertyFootballAbrirTelaCarreiras === "function") {
+        const nomeSel = campanhaEstadoMemoria
+          ? selecaoPorId(campanhaEstadoMemoria.selecaoId)?.nome ?? "Brasil"
+          : "Brasil";
+        window.__qwertyFootballAbrirTelaCarreiras({ demitidoPor: nomeSel });
+      }
+    });
+    boxDem.appendChild(btnDem);
+
+    const boxChef = document.createElement("div");
+    boxChef.className = "preview-carreira-box";
+    boxChef.innerHTML = `
+      <h3>👨‍🍳 Chef de Cozinha</h3>
+      <p>Tema de bistrô! Monte pedidos digitando sequências de teclas antes do cliente perder a paciência. Nível atual: <strong>${tituloNivelChef(prog.chef.nivel)}</strong> (R$ ${prog.chef.dinheiro}).</p>`;
+    const btnChef = document.createElement("button");
+    btnChef.type = "button";
+    btnChef.className = "btn pri";
+    btnChef.textContent = "Abrir Cozinha (Chef)";
+    btnChef.addEventListener("click", () => {
+      if (previewOv) previewOv.hidden = true;
+      if (typeof window.__qwertyFootballIniciarCarreiraAlt === "function") {
+        window.__qwertyFootballIniciarCarreiraAlt("chef");
+      }
+    });
+    boxChef.appendChild(btnChef);
+
+    const boxUber = document.createElement("div");
+    boxUber.className = "preview-carreira-box";
+    boxUber.innerHTML = `
+      <h3>🚗 Motorista de App</h3>
+      <p>Tema GPS noturno! Reaja a imprevistos no trânsito em tempo real, mantenha sua nota (⭐ ${prog.uber.nota.toFixed(2)}) e suba de categoria. Nível: <strong>${tituloNivelUber(prog.uber.nivel)}</strong>.</p>`;
+    const btnUber = document.createElement("button");
+    btnUber.type = "button";
+    btnUber.className = "btn pri";
+    btnUber.textContent = "Entrar no App (Uber)";
+    btnUber.addEventListener("click", () => {
+      if (previewOv) previewOv.hidden = true;
+      if (typeof window.__qwertyFootballIniciarCarreiraAlt === "function") {
+        window.__qwertyFootballIniciarCarreiraAlt("uber");
+      }
+    });
+    boxUber.appendChild(btnUber);
+
+    grid.append(boxDem, boxChef, boxUber);
+    previewBody.appendChild(grid);
+  }
+
   function renderPreviewTabAtual() {
     sincronizarPreviewTabs();
     if (previewTabAtiva === "eventos") renderPreviewEventos();
+    else if (previewTabAtiva === "carreiras") renderPreviewCarreiras();
     else renderPreviewArbitros();
   }
 
@@ -8943,4 +9058,501 @@ atualizarBtnCentroRodada();
   if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1") {
     abrirPreviewSandbox();
   }
+})();
+
+/* ==========================================================================
+   Demissão, Vagas de Seleções e Carreiras Alternativas (Chef / Motorista de App)
+   ========================================================================== */
+
+(function wireCarreirasAlternativas() {
+  const tela = document.getElementById("tela-carreiras");
+  const hubView = document.getElementById("carreira-hub-view");
+  const jogoView = document.getElementById("carreira-jogo-view");
+  const resumoView = document.getElementById("carreira-resumo-view");
+  const demissaoBanner = document.getElementById("carreira-demissao-banner");
+  const demissaoTexto = document.getElementById("carreira-demissao-texto");
+  const vagasLista = document.getElementById("carreira-vagas-lista");
+  const altCards = document.getElementById("carreira-alt-cards");
+  const btnVoltarMenu = document.getElementById("btn-carreiras-voltar-menu");
+
+  const jogoIcone = document.getElementById("carreira-jogo-icone");
+  const jogoTitulo = document.getElementById("carreira-jogo-titulo");
+  const jogoNivel = document.getElementById("carreira-jogo-nivel");
+  const jogoRodada = document.getElementById("carreira-jogo-rodada");
+  const jogoGanho = document.getElementById("carreira-jogo-ganho");
+  const jogoExtra = document.getElementById("carreira-jogo-extra");
+  const promptIcone = document.getElementById("carreira-prompt-icone");
+  const promptTitulo = document.getElementById("carreira-prompt-titulo");
+  const keycapsWrap = document.getElementById("carreira-keycaps");
+  const promptFeedback = document.getElementById("carreira-prompt-feedback");
+  const barra = document.getElementById("carreira-barra");
+  const tecladoWrap = document.getElementById("carreira-teclado-virtual");
+  const btnToggleTeclado = document.getElementById("btn-carreira-toggle-teclado");
+  const btnSairTurno = document.getElementById("btn-carreira-sair-turno");
+
+  const resumoTitulo = document.getElementById("carreira-resumo-titulo");
+  const resumoStats = document.getElementById("carreira-resumo-stats");
+  const propostaRetorno = document.getElementById("carreira-proposta-retorno");
+  const btnNovoTurno = document.getElementById("btn-carreira-novo-turno");
+  const btnVoltarHub = document.getElementById("btn-carreira-voltar-hub");
+
+  if (!tela) return;
+
+  /** @type {'chef' | 'uber' | null} */
+  let modoAtual = null;
+  let turnoAtivo = false;
+  let rodadaAtual = 0;
+  const TOTAL_RODADAS = 6;
+  let acertosTurno = 0;
+  let ganhoTurno = 0;
+  let sequenciaAtual = 0;
+  /** @type {string[]} */
+  let sequenciaAlvo = [];
+  let idxLetraAtual = 0;
+  let itemAtualPagamento = 0;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let timerRodada = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let timerProxima = null;
+  let tecladoMontado = false;
+  let tecladoForcado = null;
+
+  function limparTimersCarreira() {
+    if (timerRodada !== null) {
+      clearTimeout(timerRodada);
+      timerRodada = null;
+    }
+    if (timerProxima !== null) {
+      clearTimeout(timerProxima);
+      timerProxima = null;
+    }
+  }
+
+  function mostrarSubView(qual) {
+    if (hubView) hubView.hidden = qual !== "hub";
+    if (jogoView) jogoView.hidden = qual !== "jogo";
+    if (resumoView) resumoView.hidden = qual !== "resumo";
+  }
+
+  function aplicarTemaCarreira(modo) {
+    tela.classList.remove("carreira-theme-chef", "carreira-theme-uber");
+    if (modo === "chef") tela.classList.add("carreira-theme-chef");
+    if (modo === "uber") tela.classList.add("carreira-theme-uber");
+  }
+
+  function tecladoVisivel() {
+    if (tecladoForcado !== null) return tecladoForcado;
+    return deveMostrarTecladoVirtualQte();
+  }
+
+  function sincronizarTecladoCarreira() {
+    const vis = tecladoVisivel();
+    if (tecladoWrap) tecladoWrap.hidden = !vis;
+    if (btnToggleTeclado) {
+      btnToggleTeclado.textContent = vis ? "Ocultar teclado" : "Teclado na tela";
+    }
+  }
+
+  function montarTecladoCarreiraSeNecessario() {
+    if (tecladoMontado || !tecladoWrap) return;
+    tecladoMontado = true;
+    tecladoWrap.replaceChildren();
+    for (const rowStr of ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]) {
+      const row = document.createElement("div");
+      row.className = "qte-teclado-row";
+      for (const ch of rowStr) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "qte-key";
+        b.textContent = ch;
+        b.dataset.carreiraKey = ch;
+        b.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          processarTeclaCarreira(ch);
+        });
+        row.appendChild(b);
+      }
+      tecladoWrap.appendChild(row);
+    }
+  }
+
+  function aceitarPropostaSelecao(selecaoId) {
+    limparTimersCarreira();
+    turnoAtivo = false;
+    window.removeEventListener("keydown", onKeydownCarreira, true);
+    aplicarTemaCarreira(null);
+    esconderTodasTelasMenu();
+    const todosIds = SELECOES.map((s) => s.id);
+    campanhaEstadoMemoria = criarEstadoCampanhaNovo(selecaoId, todosIds);
+    campanhaEstadoMemoria.confiancaDiretoria = 72;
+    salvarCampanhaAtiva(campanhaEstadoMemoria);
+    if (els.telaCampanha) {
+      els.telaCampanha.removeAttribute("hidden");
+      els.telaCampanha.style.removeProperty("display");
+    }
+    const rConv = sugerirConvocacaoAutomatica23(campanhaEstadoMemoria.jogadores);
+    if (rConv.ok && Array.isArray(rConv.ids)) {
+      campanhaConvocadosPendentes = new Set(rConv.ids);
+      aplicarConvocacaoNoEstado(campanhaEstadoMemoria, [...campanhaConvocadosPendentes]);
+      salvarCampanhaAtiva(campanhaEstadoMemoria);
+      mostrarPassoCampanha("hub");
+      pintarCampanhaHub();
+    } else {
+      mostrarPassoCampanha("convocacao");
+      pintarCampanhaConvocacaoLista();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function renderHubCarreiras(opts = {}) {
+    aplicarTemaCarreira(null);
+    mostrarSubView("hub");
+    if (demissaoBanner && demissaoTexto) {
+      if (opts.demitidoPor) {
+        demissaoBanner.hidden = false;
+        demissaoTexto.textContent = `A diretoria de ${opts.demitidoPor} perdeu a paciência com os resultados recentes e decidiu encerrar seu ciclo.`;
+      } else {
+        demissaoBanner.hidden = true;
+      }
+    }
+
+    const vagas = gerarVagasSelecoesEmCrise(
+      campanhaEstadoMemoria?.selecaoId ?? null,
+      campanhaEstadoMemoria,
+    );
+    if (vagasLista) {
+      vagasLista.replaceChildren();
+      for (const v of vagas) {
+        const card = document.createElement("div");
+        card.className = "carreira-vaga-card";
+        card.innerHTML = `
+          <div class="carreira-vaga-topo">
+            <img src="${urlBandeira(v.iso, 40)}" alt="" width="28" height="20" />
+            <div>
+              <strong>${escapeHtml(v.nome)}</strong>
+              <div class="carreira-vaga-rank">Ranking FIFA #${v.rankPos}</div>
+            </div>
+          </div>
+          <p class="carreira-vaga-motivo">${escapeHtml(v.motivo)}</p>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn pri";
+        btn.textContent = `Assumir ${v.nome}`;
+        btn.addEventListener("click", () => aceitarPropostaSelecao(v.id));
+        card.appendChild(btn);
+        vagasLista.appendChild(card);
+      }
+    }
+
+    const prog = carregarProgressoCarreirasAlt();
+    if (altCards) {
+      altCards.replaceChildren();
+
+      const cChef = document.createElement("div");
+      cChef.className = "carreira-alt-card carreira-alt-card--chef";
+      cChef.innerHTML = `
+        <h4>👨‍🍳 Chef de Cozinha</h4>
+        <p>Monte pratos sob pressão digitando as sequências de teclas antes que o pedido queime.</p>
+        <div class="carreira-alt-meta">${tituloNivelChef(prog.chef.nivel)} · ${prog.chef.pratosServidos} pratos · R$ ${prog.chef.dinheiro}</div>`;
+      const bChef = document.createElement("button");
+      bChef.type = "button";
+      bChef.className = "btn pri";
+      bChef.textContent = "Abrir Cozinha";
+      bChef.addEventListener("click", () => iniciarTurnoCarreira("chef"));
+      cChef.appendChild(bChef);
+
+      const cUber = document.createElement("div");
+      cUber.className = "carreira-alt-card carreira-alt-card--uber";
+      cUber.innerHTML = `
+        <h4>🚗 Motorista de App</h4>
+        <p>Reaja rápido aos imprevistos do trânsito, evite multas e mantenha sua nota 5 estrelas.</p>
+        <div class="carreira-alt-meta">${tituloNivelUber(prog.uber.nivel)} · ⭐ ${prog.uber.nota.toFixed(2)} · R$ ${prog.uber.dinheiro}</div>`;
+      const bUber = document.createElement("button");
+      bUber.type = "button";
+      bUber.className = "btn pri";
+      bUber.textContent = "Entrar no App";
+      bUber.addEventListener("click", () => iniciarTurnoCarreira("uber"));
+      cUber.appendChild(bUber);
+
+      altCards.append(cChef, cUber);
+    }
+  }
+
+  function animarBarraCarreira(ms) {
+    if (!barra) return;
+    barra.style.transition = "none";
+    barra.style.transform = "scaleX(1)";
+    barra.classList.remove("qte-barra--acerto", "qte-barra--falha");
+    void barra.offsetWidth;
+    barra.style.transition = `transform ${ms}ms linear`;
+    barra.style.transform = "scaleX(0)";
+  }
+
+  function renderKeycapsCarreira(erroIdx = -1) {
+    if (!keycapsWrap) return;
+    keycapsWrap.replaceChildren();
+    sequenciaAlvo.forEach((ch, i) => {
+      const sp = document.createElement("span");
+      sp.className = "carreira-keycap";
+      if (i < idxLetraAtual) sp.classList.add("carreira-keycap--feita");
+      else if (i === erroIdx) sp.classList.add("carreira-keycap--erro");
+      else if (i === idxLetraAtual) sp.classList.add("carreira-keycap--ativa");
+      sp.textContent = ch;
+      keycapsWrap.appendChild(sp);
+    });
+  }
+
+  function atualizarHudTurno() {
+    const prog = carregarProgressoCarreirasAlt();
+    if (jogoRodada) jogoRodada.textContent = `${Math.min(rodadaAtual, TOTAL_RODADAS)} / ${TOTAL_RODADAS}`;
+    if (jogoGanho) jogoGanho.textContent = `R$ ${ganhoTurno}`;
+    if (jogoExtra) {
+      jogoExtra.textContent =
+        modoAtual === "chef" ? `🔥 ${sequenciaAtual}` : `⭐ ${prog.uber.nota.toFixed(2)}`;
+    }
+  }
+
+  function finalizarTurnoCarreira() {
+    limparTimersCarreira();
+    turnoAtivo = false;
+    window.removeEventListener("keydown", onKeydownCarreira, true);
+
+    const prog = carregarProgressoCarreirasAlt();
+    let subiuNivel = false;
+    let nivelLabel = "";
+
+    if (modoAtual === "chef") {
+      prog.chef.dinheiro += ganhoTurno;
+      prog.chef.pratosServidos += acertosTurno;
+      prog.chef.xp += acertosTurno * 25;
+      prog.chef.melhorSequencia = Math.max(prog.chef.melhorSequencia, sequenciaAtual);
+      const novoNivel = Math.min(5, Math.floor(prog.chef.xp / 140));
+      subiuNivel = novoNivel > prog.chef.nivel;
+      prog.chef.nivel = Math.max(prog.chef.nivel, novoNivel);
+      nivelLabel = tituloNivelChef(prog.chef.nivel);
+    } else if (modoAtual === "uber") {
+      prog.uber.dinheiro += ganhoTurno;
+      prog.uber.corridas += acertosTurno;
+      prog.uber.xp += acertosTurno * 25;
+      const deltaNota = (acertosTurno - (TOTAL_RODADAS - acertosTurno)) * 0.03;
+      prog.uber.nota = Math.max(3.5, Math.min(5.0, Number((prog.uber.nota + deltaNota).toFixed(2))));
+      const novoNivel = Math.min(5, Math.floor(prog.uber.xp / 140));
+      subiuNivel = novoNivel > prog.uber.nivel;
+      prog.uber.nivel = Math.max(prog.uber.nivel, novoNivel);
+      nivelLabel = tituloNivelUber(prog.uber.nivel);
+    }
+    salvarProgressoCarreirasAlt(prog);
+
+    mostrarSubView("resumo");
+    if (resumoTitulo) {
+      resumoTitulo.textContent =
+        modoAtual === "chef" ? "👨‍🍳 Fim do Turno na Cozinha" : "🚗 Fim do Turno no App";
+    }
+    if (resumoStats) {
+      resumoStats.innerHTML = `
+        <div><span>Acertos no turno</span><strong>${acertosTurno} / ${TOTAL_RODADAS}</strong></div>
+        <div><span>Ganho do turno</span><strong>+R$ ${ganhoTurno}</strong></div>
+        <div><span>Cargo atual</span><strong>${nivelLabel}${subiuNivel ? " ⬆️" : ""}</strong></div>`;
+    }
+
+    if (propostaRetorno) {
+      const vagas = gerarVagasSelecoesEmCrise(
+        campanhaEstadoMemoria?.selecaoId ?? null,
+        campanhaEstadoMemoria,
+      );
+      const oferta = vagas[0];
+      if (oferta) {
+        propostaRetorno.hidden = false;
+        propostaRetorno.innerHTML = `
+          <p class="carreira-secao-titulo" style="margin-bottom:0.35rem">📩 Proposta para voltar ao futebol!</p>
+          <p style="margin:0 0 0.65rem;font-size:0.88rem">
+            A seleção de <strong>${escapeHtml(oferta.nome)}</strong> (FIFA #${oferta.rankPos}) entrou em contato: "${escapeHtml(oferta.motivo)}"
+          </p>`;
+        const btnAceitar = document.createElement("button");
+        btnAceitar.type = "button";
+        btnAceitar.className = "btn pri";
+        btnAceitar.textContent = `Aceitar e treinar ${oferta.nome}`;
+        btnAceitar.addEventListener("click", () => aceitarPropostaSelecao(oferta.id));
+        propostaRetorno.appendChild(btnAceitar);
+      } else {
+        propostaRetorno.hidden = true;
+      }
+    }
+  }
+
+  function proximaRodadaCarreira() {
+    limparTimersCarreira();
+    rodadaAtual++;
+    if (rodadaAtual > TOTAL_RODADAS) {
+      finalizarTurnoCarreira();
+      return;
+    }
+    idxLetraAtual = 0;
+    atualizarHudTurno();
+    const multDif = multiplicadorTempoQtePorDificuldade();
+    const multTouch = isDispositivoTouch() && tecladoVisivel() ? 1.25 : 1;
+
+    if (modoAtual === "chef") {
+      const prato = PRATOS_CHEF[Math.floor(Math.random() * PRATOS_CHEF.length)];
+      itemAtualPagamento = prato.pagamento;
+      sequenciaAlvo = Array.from({ length: prato.letras }, () => sortearLetraCarreira());
+      if (promptIcone) promptIcone.textContent = prato.icone;
+      if (promptTitulo) promptTitulo.textContent = `${prato.nome} · R$ ${prato.pagamento}`;
+      if (promptFeedback) promptFeedback.textContent = "Digite a sequência para montar o prato!";
+      renderKeycapsCarreira();
+      const tempoMs = Math.round((2400 + prato.letras * 550) * multDif * multTouch);
+      animarBarraCarreira(tempoMs);
+      timerRodada = setTimeout(() => {
+        if (!turnoAtivo) return;
+        sequenciaAtual = 0;
+        if (promptFeedback) promptFeedback.textContent = "O prato queimou! Cliente cancelou.";
+        barra?.classList.add("qte-barra--falha");
+        renderKeycapsCarreira(idxLetraAtual);
+        timerProxima = setTimeout(proximaRodadaCarreira, 850);
+      }, tempoMs);
+    } else {
+      const ev = EVENTOS_UBER[Math.floor(Math.random() * EVENTOS_UBER.length)];
+      itemAtualPagamento = ev.pagamento;
+      sequenciaAlvo = [sortearLetraCarreira()];
+      if (promptIcone) promptIcone.textContent = ev.icone;
+      if (promptTitulo) promptTitulo.textContent = ev.texto;
+      if (promptFeedback) promptFeedback.textContent = "Reaja rápido antes do tempo acabar!";
+      renderKeycapsCarreira();
+      const tempoMs = Math.round(1450 * multDif * multTouch);
+      animarBarraCarreira(tempoMs);
+      timerRodada = setTimeout(() => {
+        if (!turnoAtivo) return;
+        sequenciaAtual = 0;
+        if (promptFeedback) promptFeedback.textContent = "Atrasou na reação! Passageiro deu 3 estrelas.";
+        barra?.classList.add("qte-barra--falha");
+        renderKeycapsCarreira(0);
+        timerProxima = setTimeout(proximaRodadaCarreira, 850);
+      }, tempoMs);
+    }
+  }
+
+  function processarTeclaCarreira(chUpper) {
+    if (!turnoAtivo || timerProxima !== null) return;
+    const alvo = sequenciaAlvo[idxLetraAtual];
+    if (!alvo) return;
+    if (chUpper === alvo) {
+      idxLetraAtual++;
+      renderKeycapsCarreira();
+      if (idxLetraAtual >= sequenciaAlvo.length) {
+        limparTimersCarreira();
+        acertosTurno++;
+        sequenciaAtual++;
+        ganhoTurno += itemAtualPagamento;
+        atualizarHudTurno();
+        barra?.classList.add("qte-barra--acerto");
+        if (promptFeedback) {
+          promptFeedback.textContent =
+            modoAtual === "chef"
+              ? `Prato servido! +R$ ${itemAtualPagamento}`
+              : `Manobra limpa! +R$ ${itemAtualPagamento}`;
+        }
+        timerProxima = setTimeout(proximaRodadaCarreira, 550);
+      }
+    } else {
+      limparTimersCarreira();
+      sequenciaAtual = 0;
+      atualizarHudTurno();
+      barra?.classList.add("qte-barra--falha");
+      renderKeycapsCarreira(idxLetraAtual);
+      if (promptFeedback) {
+        promptFeedback.textContent =
+          modoAtual === "chef"
+            ? `Errou o ingrediente (${chUpper})! Pedido perdido.`
+            : `Tecla errada (${chUpper})! Levou buzinaço.`;
+      }
+      timerProxima = setTimeout(proximaRodadaCarreira, 800);
+    }
+  }
+
+  function onKeydownCarreira(e) {
+    if (!turnoAtivo || timerProxima !== null) return;
+    if (e.repeat) return;
+    if (e.key.length !== 1) return;
+    const up = e.key.toUpperCase();
+    if (up < "A" || up > "Z") return;
+    e.preventDefault();
+    e.stopPropagation();
+    processarTeclaCarreira(up);
+  }
+
+  function iniciarTurnoCarreira(modo) {
+    esconderTodasTelasMenu();
+    tela.removeAttribute("hidden");
+    tela.style.removeProperty("display");
+    modoAtual = modo;
+    aplicarTemaCarreira(modo);
+    mostrarSubView("jogo");
+    montarTecladoCarreiraSeNecessario();
+    sincronizarTecladoCarreira();
+
+    const prog = carregarProgressoCarreirasAlt();
+    if (jogoIcone) jogoIcone.textContent = modo === "chef" ? "👨‍🍳" : "🚗";
+    if (jogoTitulo) jogoTitulo.textContent = modo === "chef" ? "QWERTY Kitchen" : "QWERTY Driver";
+    if (jogoNivel) {
+      jogoNivel.textContent =
+        modo === "chef" ? tituloNivelChef(prog.chef.nivel) : tituloNivelUber(prog.uber.nivel);
+    }
+
+    rodadaAtual = 0;
+    acertosTurno = 0;
+    ganhoTurno = 0;
+    sequenciaAtual = 0;
+    turnoAtivo = true;
+    window.addEventListener("keydown", onKeydownCarreira, true);
+    window.scrollTo(0, 0);
+    proximaRodadaCarreira();
+  }
+
+  function abrirTelaCarreiras(opts = {}) {
+    limparTimersCarreira();
+    turnoAtivo = false;
+    window.removeEventListener("keydown", onKeydownCarreira, true);
+    esconderTodasTelasMenu();
+    if (els.jogoRoot) {
+      els.jogoRoot.setAttribute("hidden", "");
+      els.jogoRoot.style.display = "none";
+    }
+    tela.removeAttribute("hidden");
+    tela.style.removeProperty("display");
+    renderHubCarreiras(opts);
+    window.scrollTo(0, 0);
+  }
+
+  btnToggleTeclado?.addEventListener("click", () => {
+    tecladoForcado = !tecladoVisivel();
+    sincronizarTecladoCarreira();
+  });
+
+  btnSairTurno?.addEventListener("click", () => {
+    finalizarTurnoCarreira();
+  });
+
+  btnNovoTurno?.addEventListener("click", () => {
+    if (modoAtual) iniciarTurnoCarreira(modoAtual);
+  });
+
+  btnVoltarHub?.addEventListener("click", () => {
+    renderHubCarreiras({});
+  });
+
+  btnVoltarMenu?.addEventListener("click", () => {
+    limparTimersCarreira();
+    turnoAtivo = false;
+    window.removeEventListener("keydown", onKeydownCarreira, true);
+    aplicarTemaCarreira(null);
+    tela.setAttribute("hidden", "");
+    tela.style.display = "none";
+    if (els.telaInicio) {
+      els.telaInicio.removeAttribute("hidden");
+      els.telaInicio.style.removeProperty("display");
+    }
+  });
+
+  window.__qwertyFootballAbrirTelaCarreiras = abrirTelaCarreiras;
+  window.__qwertyFootballIniciarCarreiraAlt = iniciarTurnoCarreira;
 })();

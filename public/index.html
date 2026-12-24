@@ -838,6 +838,9 @@
           <button type="button" class="campanha-hub-tab" role="tab" aria-selected="false" data-preview-tab="eventos">
             Eventos Aleatórios
           </button>
+          <button type="button" class="campanha-hub-tab" role="tab" aria-selected="false" data-preview-tab="carreiras">
+            Carreiras &amp; Demissão
+          </button>
         </div>
         <div id="preview-sandbox-body" class="preview-sandbox-body"></div>
       </div>
@@ -878,6 +881,79 @@
         <div id="evento-aleatorio-efeitos" class="evento-aleatorio-efeitos"></div>
         <div class="tela-menu-acoes">
           <button type="button" id="btn-evento-aleatorio-ok" class="btn pri">Continuar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tela-carreiras" class="tela-menu tela-carreiras" hidden>
+      <div class="tela-menu-inner tela-carreiras-inner">
+        <div id="carreira-hub-view" class="carreira-view">
+          <div id="carreira-demissao-banner" class="carreira-demissao-banner" hidden>
+            <span class="carreira-demissao-tag">DEMITIDO</span>
+            <p id="carreira-demissao-texto"></p>
+          </div>
+          <h2 class="tela-menu-titulo">Mercado &amp; Novas Carreiras</h2>
+          <p class="tela-menu-sub">
+            Aceite uma vaga aberta em outra seleção ou tente uma nova vida fora dos gramados.
+          </p>
+
+          <section class="carreira-secao">
+            <h3 class="carreira-secao-titulo">Propostas de Seleções (Vagas Abertas)</h3>
+            <div id="carreira-vagas-lista" class="carreira-vagas-grid"></div>
+          </section>
+
+          <section class="carreira-secao">
+            <h3 class="carreira-secao-titulo">Mudar de Ramo (Mini-games QWERTY)</h3>
+            <div id="carreira-alt-cards" class="carreira-alt-grid"></div>
+          </section>
+
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-carreiras-voltar-menu" class="btn sec">Voltar ao menu</button>
+          </div>
+        </div>
+
+        <div id="carreira-jogo-view" class="carreira-view" hidden>
+          <div class="carreira-jogo-hud">
+            <div class="carreira-jogo-marca">
+              <span id="carreira-jogo-icone" class="carreira-jogo-icone"></span>
+              <div>
+                <strong id="carreira-jogo-titulo"></strong>
+                <small id="carreira-jogo-nivel"></small>
+              </div>
+            </div>
+            <div class="carreira-jogo-metricas">
+              <span id="carreira-jogo-rodada">1 / 6</span>
+              <span id="carreira-jogo-ganho">R$ 0</span>
+              <span id="carreira-jogo-extra"></span>
+            </div>
+          </div>
+
+          <div class="carreira-jogo-palco">
+            <div id="carreira-prompt-icone" class="carreira-prompt-icone"></div>
+            <h3 id="carreira-prompt-titulo" class="carreira-prompt-titulo"></h3>
+            <div id="carreira-keycaps" class="carreira-keycaps" aria-live="assertive"></div>
+            <p id="carreira-prompt-feedback" class="carreira-prompt-feedback"></p>
+            <div class="qte-barra-wrap" aria-hidden="true">
+              <div id="carreira-barra" class="qte-barra"></div>
+            </div>
+          </div>
+
+          <div id="carreira-teclado-virtual" class="qte-teclado-virtual" role="group" aria-label="Teclado QWERTY na tela" hidden></div>
+
+          <div class="carreira-jogo-rodape">
+            <button type="button" id="btn-carreira-toggle-teclado" class="qte-toggle-teclado">Teclado na tela</button>
+            <button type="button" id="btn-carreira-sair-turno" class="btn sec">Encerrar turno</button>
+          </div>
+        </div>
+
+        <div id="carreira-resumo-view" class="carreira-view" hidden>
+          <h2 id="carreira-resumo-titulo" class="tela-menu-titulo">Fim do Turno</h2>
+          <div id="carreira-resumo-stats" class="carreira-resumo-stats"></div>
+          <div id="carreira-proposta-retorno" class="carreira-proposta-retorno" hidden></div>
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-carreira-novo-turno" class="btn pri">Fazer outro turno</button>
+            <button type="button" id="btn-carreira-voltar-hub" class="btn sec">Voltar ao Mercado</button>
+          </div>
         </div>
       </div>
     </div>
