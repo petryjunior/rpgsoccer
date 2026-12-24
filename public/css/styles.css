@@ -5286,3 +5286,119 @@ body {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* ==========================================================================
+   Mobile Zero-Scroll Fit for Careers, Plot Twists & Match QTE Keyboards
+   ========================================================================== */
+
+@media (max-width: 640px), (max-height: 760px) {
+  .tela-carreiras,
+  .tela-plot-twist {
+    padding: 0.45rem 0.5rem 0.75rem;
+  }
+
+  .carreira-jogo-hud {
+    padding: 0.45rem 0.65rem;
+    margin-bottom: 0.45rem;
+    gap: 0.35rem;
+  }
+
+  .carreira-jogo-icone {
+    font-size: 1.4rem;
+  }
+
+  .carreira-jogo-marca strong {
+    font-size: 0.92rem;
+  }
+
+  .carreira-jogo-marca small {
+    font-size: 0.72rem;
+  }
+
+  .carreira-jogo-metricas {
+    font-size: 0.78rem;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+
+  .carreira-jogo-metricas span {
+    padding: 0.18rem 0.45rem;
+  }
+
+  .carreira-jogo-palco {
+    padding: 0.7rem 0.65rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .carreira-prompt-icone {
+    font-size: 1.75rem;
+    margin-bottom: 0.22rem;
+  }
+
+  .carreira-prompt-titulo {
+    font-size: 1.02rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .twist-prompt-desc {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    margin-bottom: 0.45rem;
+  }
+
+  .carreira-keycaps {
+    gap: 0.35rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .carreira-keycap {
+    width: 2.35rem;
+    height: 2.35rem;
+    font-size: 1.15rem;
+    border-radius: 8px;
+  }
+
+  .carreira-prompt-feedback {
+    min-height: 1.05rem;
+    margin-bottom: 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .qte-teclado-virtual {
+    gap: 0.24rem;
+    margin: 0.35rem auto 0.2rem;
+  }
+
+  .qte-teclado-row {
+    gap: 0.16rem;
+  }
+
+  .qte-key {
+    height: 2.45rem;
+    font-size: 0.88rem;
+    border-radius: 6px;
+  }
+
+  .carreira-jogo-rodape {
+    margin-top: 0.4rem;
+    gap: 0.5rem;
+  }
+
+  /* Match QTE modal: ensure 3-row keyboard fits cleanly without scrolling */
+  .overlay.overlay-duelo:has(#fase-qte:not([hidden])) {
+    --duelo-faixa-limpa: 1.25rem;
+    padding: 0.35rem 0.35rem 0.5rem;
+  }
+
+  .modal-duelo:has(#fase-qte:not([hidden])) .duelo-rpg-strip {
+    margin-bottom: 0.35rem;
+  }
+
+  .modal-duelo:has(#fase-qte:not([hidden])) .qte-letra-gigante {
+    font-size: 2.4rem;
+  }
+
+  .modal-duelo:has(#fase-qte:not([hidden])) .qte-ajuda {
+    display: none;
+  }
+}

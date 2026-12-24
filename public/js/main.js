@@ -4175,6 +4175,9 @@ function voltarHubCampanhaDesdeCopa2030() {
         anoCivil,
         copaEstado.campeaoId,
       );
+      if (copaEstado.campeaoId === campanhaEstadoMemoria.selecaoId) {
+        campanhaEstadoMemoria.copaGalaxiaDesbloqueada = true;
+      }
     }
     if (copaEstado?.origemCampanha && copaEstado) {
       aplicarRankingFifaAposCopaCampanhaNoEstado(campanhaEstadoMemoria, copaEstado);
@@ -6160,6 +6163,10 @@ function pintarCampanhaHub() {
     els.btnCampanhaSimularProximo.disabled =
       !podeJogar || Boolean(campanhaSimulacaoPendenteFinalizar);
   }
+  const btnGalCamp = document.getElementById("btn-campanha-copa-galaxia");
+  if (btnGalCamp) {
+    btnGalCamp.hidden = !campanhaEstadoMemoria.copaGalaxiaDesbloqueada;
+  }
   if (els.btnCampanhaCopa2030) {
     const idsCopaBtn = campanhaEstadoMemoria.classificadosCopa2030;
     const anoCopaEdicao =
@@ -6830,6 +6837,22 @@ function entrarNoJogoCampanhaProximoEvento() {
   if (!prox.adversarioId) {
     alert("Não há próximo evento no calendário.");
     return;
+  }
+  // Desvio raro na campanha: queda de avião indo para amistoso (maior chance em viagens longas para OFC)
+  const anoAtualIlha = campanhaEstadoMemoria.anoCalendario ?? ANO_BASE_CAMPANHA;
+  if (
+    prox.tipo === "amistoso" &&
+    campanhaEstadoMemoria.ilhaUltimoAno !== anoAtualIlha &&
+    typeof window.__qwertyFootballIniciarPlotTwist === "function"
+  ) {
+    const ehOfc = ["tah", "fij", "nzl", "png"].includes(prox.adversarioId);
+    const chanceIlha = ehOfc ? 0.14 : 0.02;
+    if (Math.random() < chanceIlha) {
+      campanhaEstadoMemoria.ilhaUltimoAno = anoAtualIlha;
+      salvarCampanhaAtiva(campanhaEstadoMemoria);
+      window.__qwertyFootballIniciarPlotTwist("island", { retornoCampanha: true });
+      return;
+    }
   }
   campanhaEventoAtualId = prox.id;
   try {
@@ -10558,6 +10581,10 @@ atualizarBtnCentroRodada();
       els.telaInicio.style.removeProperty("display");
     }
     window.scrollTo(0, 0);
+  });
+
+  document.getElementById("btn-campanha-copa-galaxia")?.addEventListener("click", () => {
+    abrirHubGalaxia(false);
   });
 
   window.__qwertyFootballAbrirCopaViaLactea = () => abrirHubGalaxia(false);
