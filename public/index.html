@@ -835,6 +835,9 @@
           <button type="button" class="campanha-hub-tab campanha-hub-tab--ativo" role="tab" aria-selected="true" data-preview-tab="arbitros">
             Árbitros
           </button>
+          <button type="button" class="campanha-hub-tab" role="tab" aria-selected="false" data-preview-tab="eventos">
+            Eventos Aleatórios
+          </button>
         </div>
         <div id="preview-sandbox-body" class="preview-sandbox-body"></div>
       </div>
@@ -852,6 +855,29 @@
         <div id="arbitro-perfil-conteudo"></div>
         <div class="tela-menu-acoes">
           <button type="button" id="btn-arbitro-perfil-fechar" class="btn pri">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="evento-aleatorio-overlay"
+      class="overlay evento-aleatorio-overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="evento-aleatorio-titulo"
+    >
+      <div class="evento-aleatorio-modal">
+        <div class="evento-aleatorio-topo">
+          <span id="evento-aleatorio-cat" class="evento-aleatorio-cat">EVENTO INESPERADO</span>
+          <span id="evento-aleatorio-minuto" class="evento-aleatorio-minuto"></span>
+        </div>
+        <div id="evento-aleatorio-icone" class="evento-aleatorio-icone" aria-hidden="true"></div>
+        <h2 id="evento-aleatorio-titulo" class="evento-aleatorio-titulo"></h2>
+        <p id="evento-aleatorio-desc" class="evento-aleatorio-desc"></p>
+        <div id="evento-aleatorio-efeitos" class="evento-aleatorio-efeitos"></div>
+        <div class="tela-menu-acoes">
+          <button type="button" id="btn-evento-aleatorio-ok" class="btn pri">Continuar</button>
         </div>
       </div>
     </div>

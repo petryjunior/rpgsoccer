@@ -151,6 +151,16 @@ import {
   ajustarAcrescimosComArbitro,
   simularAmostraArbitro,
 } from "./referees.js";
+import {
+  EVENTOS_ALEATORIOS,
+  CATEGORIA_EVENTO_LABEL,
+  RARIDADE_EVENTO_LABEL,
+  PROB_EVENTO_ALEATORIO_POR_LANCE,
+  eventoAleatorioPorId,
+  sortearEventoAleatorio,
+  registrarEventoAleatorioVisto,
+  descreverEfeitosEventoAleatorio,
+} from "./random-events.js";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
@@ -361,6 +371,9 @@ let arbitroPartidaAtual = null;
 let arbitroForcadoProximoJogo = null;
 let cartoesAmarelosPartida = 0;
 let cartoesVermelhosPartida = 0;
+let eventoAleatorioDisparadoNaPartida = false;
+/** @type {import('./random-events.js').EventoAleatorioDef | null} */
+let eventoAleatorioForcadoProximoJogo = null;
 /** @type {Map<string, { ataque: number, defesa: number }>} vitórias seguidas por papel (ataque/defesa) */
 const streakDueloPorJogador = new Map();
 /** Após expulsar titular/reserva seu, pausa ao fechar o lance para ajustar escalação. */
@@ -537,6 +550,7 @@ function restaurarElencoParaNovaPartida() {
   amarelosPartidaPorId.clear();
   cartoesAmarelosPartida = 0;
   cartoesVermelhosPartida = 0;
+  eventoAleatorioDisparadoNaPartida = false;
   atualizarHudArbitro();
   timeJogador._debuffExpulsaoAplicado = false;
   timeCpu._debuffExpulsaoAplicado = false;
@@ -7904,11 +7918,137 @@ async function continuarRodadaAposLance() {
   await animarTempoJogo(de, prox);
   if (!partidaAtiva) return;
   estadoGlobal.minuto = prox;
+  await tentarDispararEventoAleatorioNaPartida();
+  if (!partidaAtiva) return;
   dispararLance();
+}
+
+function aplicarDeltaAtributosElenco(time, dAtq, dDef) {
+  if (!time || (!dAtq && !dDef)) return;
+  for (const j of [...(time.titulares ?? []), ...(time.reservas ?? [])]) {
+    if (dAtq) j.ataque = Math.max(ATTR_MIN, Math.min(ATTR_MAX, j.ataque + dAtq));
+    if (dDef) j.defesa = Math.max(ATTR_MIN, Math.min(ATTR_MAX, j.defesa + dDef));
+  }
+}
+
+/**
+ * Aplica os efeitos reais do evento na partida ativa e devolve chips extras (ex.: nome do novo árbitro).
+ * @param {import('./random-events.js').EventoAleatorioDef} ev
+ * @param {boolean} somentePreview
+ */
+function aplicarEfeitosEventoAleatorioNaPartida(ev, somentePreview = false) {
+  const chips = descreverEfeitosEventoAleatorio(ev);
+  if (somentePreview) return chips;
+  const ef = ev.efeito;
+  if (ef.acrescimos) {
+    if (estadoGlobal.minuto <= 45 + acrescimosPrimeiroTempo) {
+      acrescimosPrimeiroTempo += ef.acrescimos;
+    } else {
+      acrescimosSegundoTempo += ef.acrescimos;
+    }
+  }
+  const dAtqJ = (ef.ataqueAmbos ?? 0) + (ef.ataqueJogador ?? 0);
+  const dDefJ = (ef.defesaAmbos ?? 0) + (ef.defesaJogador ?? 0);
+  const dAtqC = (ef.ataqueAmbos ?? 0) + (ef.ataqueCpu ?? 0);
+  const dDefC = (ef.defesaAmbos ?? 0) + (ef.defesaCpu ?? 0);
+  aplicarDeltaAtributosElenco(timeJogador, dAtqJ, dDefJ);
+  aplicarDeltaAtributosElenco(timeCpu, dAtqC, dDefC);
+  if (dAtqJ || dDefJ || dAtqC || dDefC) {
+    renderEscalacoes(null);
+  }
+  if (ef.trocarArbitro) {
+    const atualId = arbitroPartidaAtual?.id;
+    let novo = sortearArbitroParaPartida(metaSelecaoJogador?.iso, metaSelecaoCpu?.iso);
+    if (novo.id === atualId) {
+      novo = ARBITROS.find((a) => a.id !== atualId) ?? novo;
+    }
+    arbitroPartidaAtual = novo;
+    atualizarHudArbitro();
+    chips.push(`Novo árbitro: ${novo.nome} (${novo.estilo})`);
+  }
+  return chips;
+}
+
+/**
+ * Exibe o modal de evento aleatório e aguarda o clique em Continuar.
+ * @param {import('./random-events.js').EventoAleatorioDef} ev
+ * @param {{ minuto?: number, preview?: boolean }} [opts]
+ */
+function mostrarModalEventoAleatorio(ev, opts = {}) {
+  const ov = document.getElementById("evento-aleatorio-overlay");
+  const cat = document.getElementById("evento-aleatorio-cat");
+  const minEl = document.getElementById("evento-aleatorio-minuto");
+  const ico = document.getElementById("evento-aleatorio-icone");
+  const tit = document.getElementById("evento-aleatorio-titulo");
+  const desc = document.getElementById("evento-aleatorio-desc");
+  const efWrap = document.getElementById("evento-aleatorio-efeitos");
+  const btnOk = document.getElementById("btn-evento-aleatorio-ok");
+  if (!ov || !btnOk) return Promise.resolve();
+
+  const chips = aplicarEfeitosEventoAleatorioNaPartida(ev, Boolean(opts.preview));
+  if (cat) {
+    cat.textContent = `${CATEGORIA_EVENTO_LABEL[ev.categoria]} · ${RARIDADE_EVENTO_LABEL[ev.raridade]}`;
+  }
+  if (minEl) {
+    minEl.textContent = opts.preview ? "PREVIEW" : `${opts.minuto ?? estadoGlobal.minuto}′`;
+  }
+  if (ico) ico.textContent = ev.icone;
+  if (tit) tit.textContent = ev.titulo;
+  if (desc) desc.textContent = ev.descricao;
+  if (efWrap) {
+    efWrap.replaceChildren();
+    for (const c of chips) {
+      const sp = document.createElement("span");
+      sp.className = "evento-efeito-chip";
+      sp.textContent = c;
+      efWrap.appendChild(sp);
+    }
+  }
+  if (!opts.preview) {
+    appendLog(
+      `<strong>${ev.icone} ${ev.titulo}</strong> (${chips.join(" · ")})`,
+    );
+  }
+  ov.hidden = false;
+  return new Promise((resolve) => {
+    const onOk = () => {
+      btnOk.removeEventListener("click", onOk);
+      ov.hidden = true;
+      resolve();
+    };
+    btnOk.addEventListener("click", onOk);
+  });
+}
+
+async function tentarDispararEventoAleatorioNaPartida() {
+  if (eventoAleatorioDisparadoNaPartida) return false;
+  if (eventoAleatorioForcadoProximoJogo) {
+    const ev = eventoAleatorioForcadoProximoJogo;
+    eventoAleatorioForcadoProximoJogo = null;
+    eventoAleatorioDisparadoNaPartida = true;
+    await mostrarModalEventoAleatorio(ev, { minuto: estadoGlobal.minuto, preview: false });
+    return true;
+  }
+  if (estadoGlobal.minuto < 6 || estadoGlobal.minuto > 84) return false;
+  if (Math.random() >= PROB_EVENTO_ALEATORIO_POR_LANCE) return false;
+  eventoAleatorioDisparadoNaPartida = true;
+  const ev = sortearEventoAleatorio();
+  registrarEventoAleatorioVisto(ev.id);
+  await mostrarModalEventoAleatorio(ev, { minuto: estadoGlobal.minuto, preview: false });
+  return true;
 }
 
 function dispararLance() {
   if (!partidaAtiva) return;
+  if (eventoAleatorioForcadoProximoJogo) {
+    const ev = eventoAleatorioForcadoProximoJogo;
+    eventoAleatorioForcadoProximoJogo = null;
+    eventoAleatorioDisparadoNaPartida = true;
+    mostrarModalEventoAleatorio(ev, { minuto: estadoGlobal.minuto, preview: false }).then(() => {
+      if (partidaAtiva) dispararLance();
+    });
+    return;
+  }
   if (partidaAtiva && temTitularLesionadoHumano()) {
     jogoPausado = true;
     precisaResolverLesaoHumano = true;
@@ -8564,8 +8704,147 @@ atualizarBtnCentroRodada();
   const previewOv = document.getElementById("preview-sandbox-overlay");
   const previewFechar = document.getElementById("btn-preview-sandbox-fechar");
   const previewBody = document.getElementById("preview-sandbox-body");
+  const previewTabs = previewOv?.querySelectorAll("[data-preview-tab]") ?? [];
 
+  let previewTabAtiva = "arbitros";
   let arbitroSelecionadoId = ARBITROS[0]?.id ?? "";
+  let eventoCategoriaFiltro = "todas";
+  let eventoSelecionadoId = EVENTOS_ALEATORIOS[0]?.id ?? "";
+
+  function sincronizarPreviewTabs() {
+    previewTabs.forEach((b) => {
+      if (!(b instanceof HTMLElement)) return;
+      const ativo = b.dataset.previewTab === previewTabAtiva;
+      b.classList.toggle("campanha-hub-tab--ativo", ativo);
+      b.setAttribute("aria-selected", ativo ? "true" : "false");
+    });
+  }
+
+  function renderPreviewEventos() {
+    if (!previewBody) return;
+    previewBody.replaceChildren();
+
+    const filtrados =
+      eventoCategoriaFiltro === "todas"
+        ? EVENTOS_ALEATORIOS
+        : EVENTOS_ALEATORIOS.filter((e) => e.categoria === eventoCategoriaFiltro);
+    const ev =
+      filtrados.find((e) => e.id === eventoSelecionadoId) ??
+      eventoAleatorioPorId(eventoSelecionadoId) ??
+      filtrados[0] ??
+      EVENTOS_ALEATORIOS[0];
+    if (!ev) return;
+    eventoSelecionadoId = ev.id;
+
+    const topBar = document.createElement("div");
+    topBar.className = "preview-ev-topbar";
+    const pills = document.createElement("div");
+    pills.className = "selecoes-confed-pills";
+    const cats = ["todas", "estadio", "invasao", "torcida", "arbitragem", "bizarro"];
+    for (const c of cats) {
+      const p = document.createElement("button");
+      p.type = "button";
+      p.className =
+        "selecoes-confed-pill" + (c === eventoCategoriaFiltro ? " selecoes-confed-pill--ativa" : "");
+      p.textContent = c === "todas" ? `Todos (${EVENTOS_ALEATORIOS.length})` : CATEGORIA_EVENTO_LABEL[c];
+      p.addEventListener("click", () => {
+        eventoCategoriaFiltro = c;
+        renderPreviewEventos();
+      });
+      pills.appendChild(p);
+    }
+    const btnSortear = document.createElement("button");
+    btnSortear.type = "button";
+    btnSortear.className = "btn sec btn-preview-sortear";
+    btnSortear.textContent = "🎲 Sortear aleatório";
+    btnSortear.addEventListener("click", () => {
+      const sorteado = sortearEventoAleatorio();
+      eventoCategoriaFiltro = "todas";
+      eventoSelecionadoId = sorteado.id;
+      renderPreviewEventos();
+    });
+    topBar.append(pills, btnSortear);
+
+    const layout = document.createElement("div");
+    layout.className = "preview-arb-layout";
+
+    const lista = document.createElement("div");
+    lista.className = "preview-arb-lista";
+    for (const item of filtrados) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preview-arb-item" + (item.id === ev.id ? " preview-arb-item--ativo" : "");
+      b.innerHTML = `<span class="preview-ev-ico">${item.icone}</span><span><strong>${item.titulo}</strong><small>${CATEGORIA_EVENTO_LABEL[item.categoria]} · ${RARIDADE_EVENTO_LABEL[item.raridade]}</small></span>`;
+      b.addEventListener("click", () => {
+        eventoSelecionadoId = item.id;
+        renderPreviewEventos();
+      });
+      lista.appendChild(b);
+    }
+
+    const detalhe = document.createElement("div");
+    detalhe.className = "preview-arb-detalhe";
+    const chips = descreverEfeitosEventoAleatorio(ev);
+    detalhe.innerHTML = `
+      <div class="preview-ev-det-topo">
+        <span class="preview-ev-det-ico">${ev.icone}</span>
+        <div>
+          <h3 class="arb-card-nome">${ev.titulo}</h3>
+          <p class="arb-card-pais">${CATEGORIA_EVENTO_LABEL[ev.categoria]} · <span class="arb-estilo-pill">${RARIDADE_EVENTO_LABEL[ev.raridade]}</span></p>
+        </div>
+      </div>
+      <p class="arb-card-desc">${ev.descricao}</p>
+      <div class="evento-aleatorio-efeitos">
+        ${chips.map((c) => `<span class="evento-efeito-chip">${c}</span>`).join("")}
+      </div>
+      <p class="preview-ev-nota">Na partida real, cada lance tem ~3,5% de chance de disparar 1 evento (com memória anti-repetição dos últimos 12 vistos).</p>`;
+
+    const acoes = document.createElement("div");
+    acoes.className = "preview-arb-acoes";
+
+    const btnModal = document.createElement("button");
+    btnModal.type = "button";
+    btnModal.className = "btn sec";
+    btnModal.textContent = "Ver modal ao vivo agora";
+    btnModal.addEventListener("click", () => {
+      mostrarModalEventoAleatorio(ev, { preview: true });
+    });
+
+    const btnJogarEv = document.createElement("button");
+    btnJogarEv.type = "button";
+    btnJogarEv.className = "btn pri";
+    btnJogarEv.textContent = "Disparar em Amistoso (BRA × ARG)";
+    btnJogarEv.addEventListener("click", () => {
+      eventoAleatorioForcadoProximoJogo = ev;
+      if (previewOv) previewOv.hidden = true;
+      esconderTodasTelasMenu();
+      idSelecaoJogadorEscolhida = "bra";
+      idSelecaoCpuEscolhida = "arg";
+      if (typeof window.__qwertyFootballEntrarJogo === "function") {
+        window.__qwertyFootballEntrarJogo();
+      }
+      window.scrollTo(0, 0);
+    });
+
+    acoes.append(btnModal, btnJogarEv);
+    detalhe.appendChild(acoes);
+    layout.append(lista, detalhe);
+    previewBody.append(topBar, layout);
+  }
+
+  function renderPreviewTabAtual() {
+    sincronizarPreviewTabs();
+    if (previewTabAtiva === "eventos") renderPreviewEventos();
+    else renderPreviewArbitros();
+  }
+
+  previewTabs.forEach((b) => {
+    b.addEventListener("click", () => {
+      if (!(b instanceof HTMLElement) || !b.dataset.previewTab) return;
+      previewTabAtiva = b.dataset.previewTab;
+      renderPreviewTabAtual();
+    });
+  });
 
   function renderPreviewArbitros() {
     if (!previewBody) return;
@@ -8649,7 +8928,7 @@ atualizarBtnCentroRodada();
 
   function abrirPreviewSandbox() {
     if (!previewOv) return;
-    renderPreviewArbitros();
+    renderPreviewTabAtual();
     previewOv.hidden = false;
   }
 

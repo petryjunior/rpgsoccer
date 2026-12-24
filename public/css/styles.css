@@ -4188,3 +4188,127 @@ body {
   flex-direction: column;
   gap: 0.25rem;
 }
+
+/* ==========================================================================
+   Random Match Events Modal & Sandbox Tab
+   ========================================================================== */
+
+.evento-aleatorio-overlay {
+  z-index: 230;
+}
+
+.evento-aleatorio-modal {
+  width: min(100%, 28rem);
+  padding: 1.5rem 1.4rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #182330 0%, #101822 100%);
+  border: 1px solid rgba(229, 185, 73, 0.45);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 32px rgba(229, 185, 73, 0.12);
+  text-align: center;
+}
+
+.evento-aleatorio-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.evento-aleatorio-cat {
+  display: inline-block;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fde68a;
+  background: rgba(229, 185, 73, 0.15);
+  border: 1px solid rgba(229, 185, 73, 0.35);
+}
+
+.evento-aleatorio-minuto {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #8ee6be;
+}
+
+.evento-aleatorio-icone {
+  font-size: 2.8rem;
+  line-height: 1;
+  margin-bottom: 0.55rem;
+}
+
+.evento-aleatorio-titulo {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--texto);
+}
+
+.evento-aleatorio-desc {
+  margin: 0 0 0.95rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.evento-aleatorio-efeitos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.evento-efeito-chip {
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #a7f3d0;
+  background: rgba(39, 179, 118, 0.16);
+  border: 1px solid rgba(39, 179, 118, 0.38);
+}
+
+.preview-ev-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.btn-preview-sortear {
+  padding: 0.36rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.preview-ev-ico {
+  font-size: 1.35rem;
+  line-height: 1;
+  width: 1.7rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.preview-ev-det-topo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.preview-ev-det-ico {
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+.preview-ev-nota {
+  margin: 0.65rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
