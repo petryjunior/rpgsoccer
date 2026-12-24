@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/styles.css?v=neon8" />
+    <link rel="stylesheet" href="css/styles.css?v=neon10" />
   </head>
   <body>
     <div id="tela-inicio" class="tela-menu tela-inicio">
@@ -1010,6 +1010,29 @@
       </div>
     </div>
 
-    <script type="module" src="js/main.js?v=neon9"></script>
+    <div id="tela-copa-galaxia" class="tela-menu tela-copa-galaxia" hidden>
+      <div class="tela-menu-inner tela-carreiras-inner">
+        <span class="tela-inicio-eyebrow">TORNEIO INTERGALÁCTICO · 8 PLANETAS</span>
+        <h2 class="tela-menu-titulo">🛸 Copa da Via Láctea</h2>
+        <p id="galaxia-hub-sub" class="tela-menu-sub">
+          A Seleção da Terra (23 craques do planeta) enfrenta 7 seleções alienígenas em mata-mata real no motor completo do jogo!
+        </p>
+
+        <div id="galaxia-campeao-banner" class="galaxia-campeao-banner" hidden></div>
+
+        <div id="galaxia-proximo-card" class="galaxia-proximo-card"></div>
+
+        <div id="galaxia-chave" class="galaxia-chave-grid" aria-label="Chave da Copa da Via Láctea"></div>
+
+        <div class="tela-menu-acoes">
+          <button type="button" id="btn-galaxia-jogar" class="btn pri">Jogar próxima partida</button>
+          <button type="button" id="btn-galaxia-simular" class="btn sec">Simular partida</button>
+          <button type="button" id="btn-galaxia-nova" class="btn sec" hidden>Nova edição</button>
+          <button type="button" id="btn-galaxia-voltar" class="btn sec">Voltar ao menu</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="js/main.js?v=neon10"></script>
   </body>
 </html>

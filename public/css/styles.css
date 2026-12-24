@@ -5132,3 +5132,157 @@ body {
     transform: scale(1.02);
   }
 }
+
+/* ==========================================================================
+   Copa da Via Láctea: Tournament Hub & Cosmic Match Engine Theme
+   ========================================================================== */
+
+.tela-copa-galaxia {
+  align-items: flex-start;
+  padding-top: clamp(1.25rem, 4vh, 2.5rem);
+  background:
+    radial-gradient(ellipse 85% 50% at 50% 0%, rgba(139, 92, 246, 0.34) 0%, transparent 62%),
+    radial-gradient(ellipse 65% 45% at 85% 95%, rgba(6, 182, 212, 0.22) 0%, transparent 60%),
+    #070614;
+}
+
+.jogo-root.modo-galaxia {
+  background:
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(139, 92, 246, 0.28) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 45% at 85% 100%, rgba(6, 182, 212, 0.18) 0%, transparent 60%),
+    #070614;
+}
+
+.jogo-root.modo-galaxia .topo {
+  border-bottom-color: rgba(139, 92, 246, 0.38);
+}
+
+.jogo-root.modo-galaxia .topo h1 {
+  color: #e0e7ff;
+  text-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+}
+
+.jogo-root.modo-galaxia .painel,
+.jogo-root.modo-galaxia .hud,
+.jogo-root.modo-galaxia .campo {
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
+.galaxia-campeao-banner {
+  margin-bottom: 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.28) 0%, rgba(6, 182, 212, 0.22) 100%);
+  border: 1px solid rgba(34, 211, 238, 0.55);
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  color: #ecfeff;
+}
+
+.galaxia-proximo-card {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 12px;
+  background: rgba(15, 14, 34, 0.85);
+  border: 1px solid rgba(139, 92, 246, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.galaxia-proximo-card[hidden] {
+  display: none;
+}
+
+.galaxia-proximo-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.galaxia-proximo-time img {
+  border-radius: 4px;
+}
+
+.galaxia-chave-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+@media (max-width: 760px) {
+  .galaxia-chave-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.galaxia-fase-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.galaxia-fase-tit {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a5b4fc;
+}
+
+.galaxia-jogo-card {
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(14, 15, 32, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.galaxia-jogo-card--terra {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.14);
+}
+
+.galaxia-jogo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+}
+
+.galaxia-jogo-linha--vencedor {
+  color: #6ee7b7;
+  font-weight: 700;
+}
+
+.galaxia-jogo-linha span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.galaxia-jogo-linha img {
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.galaxia-jogo-placar {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

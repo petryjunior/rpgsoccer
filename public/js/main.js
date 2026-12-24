@@ -182,6 +182,12 @@ import {
   gerarDiasIlhaDeserta,
   sortearLetraTwist,
 } from "./plot-twists.js?v=neon9";
+import {
+  criarEstadoCopaViaLactea,
+  simularCpuFaseCopaGalaxia,
+  avancarFaseCopaGalaxia,
+  jogoAtualTerraCopaGalaxia,
+} from "./galactic-cup.js?v=neon10";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
@@ -1719,13 +1725,16 @@ function aplicarCabecalhosPainelSelecoes() {
   const nj = els.nomeSelecaoJogadorPainel;
   const bc = els.bandeiraCpuPainel;
   const nc = els.nomeSelecaoCpuPainel;
+  if (els.jogoRoot) {
+    els.jogoRoot.classList.toggle("modo-galaxia", tipoModoJogo === "galaxia");
+  }
   if (bj) {
-    bj.src = urlBandeira(metaSelecaoJogador.iso, 80);
+    bj.src = metaSelecaoJogador.flagUrl ?? urlBandeira(metaSelecaoJogador.iso, 80);
     bj.alt = `Bandeira de ${metaSelecaoJogador.nome}`;
   }
   if (nj) nj.textContent = metaSelecaoJogador.nome;
   if (bc) {
-    bc.src = urlBandeira(metaSelecaoCpu.iso, 80);
+    bc.src = metaSelecaoCpu.flagUrl ?? urlBandeira(metaSelecaoCpu.iso, 80);
     bc.alt = `Bandeira de ${metaSelecaoCpu.nome}`;
   }
   if (nc) nc.textContent = metaSelecaoCpu.nome;
@@ -5047,6 +5056,11 @@ function esconderTodasTelasMenu() {
     tw.setAttribute("hidden", "");
     tw.style.display = "none";
   }
+  const tg = document.getElementById("tela-copa-galaxia");
+  if (tg) {
+    tg.setAttribute("hidden", "");
+    tg.style.display = "none";
+  }
   if (els.telaInicio) {
     els.telaInicio.setAttribute("hidden", "");
     els.telaInicio.style.display = "none";
@@ -7867,6 +7881,10 @@ els.btnFimJogoOk?.addEventListener("click", () => {
   esconderPopupFimDeJogo();
   if (tipoModoJogo === "campanha" && fluxoForaDePartida === "pos_fim") {
     voltarAoHubCampanhaDesdeJogo();
+  } else if (tipoModoJogo === "galaxia" && fluxoForaDePartida === "pos_fim") {
+    if (typeof window.__qwertyFootballFinalizarJogoGalaxia === "function") {
+      window.__qwertyFootballFinalizarJogoGalaxia();
+    }
   }
 });
 
@@ -8959,16 +8977,16 @@ atualizarBtnCentroRodada();
     const boxSpace = document.createElement("div");
     boxSpace.className = "preview-carreira-box preview-twist-card--space";
     boxSpace.innerHTML = `
-      <h3>🛸 Copa da Via Láctea (Space Jam)</h3>
-      <p>Uma armada alienígena desafia a Seleção da Terra num estádio orbital em gravidade zero! 6 lances cósmicos pelo destino do planeta.</p>`;
+      <h3>🛸 Copa da Via Láctea (Torneio Completo)</h3>
+      <p>Mata-mata real de 8 planetas (Quartas → Semi → Final) no motor principal! Seleção da Terra (23 craques) contra 7 seleções alienígenas completas.</p>`;
     const btnSpace = document.createElement("button");
     btnSpace.type = "button";
     btnSpace.className = "btn pri";
-    btnSpace.textContent = "Jogar Copa da Via Láctea";
+    btnSpace.textContent = "Abrir Copa da Via Láctea";
     btnSpace.addEventListener("click", () => {
       if (previewOv) previewOv.hidden = true;
-      if (typeof window.__qwertyFootballIniciarPlotTwist === "function") {
-        window.__qwertyFootballIniciarPlotTwist("space");
+      if (typeof window.__qwertyFootballAbrirCopaViaLactea === "function") {
+        window.__qwertyFootballAbrirCopaViaLactea();
       }
     });
     boxSpace.appendChild(btnSpace);
@@ -10290,4 +10308,258 @@ atualizarBtnCentroRodada();
   });
 
   window.__qwertyFootballIniciarPlotTwist = iniciarPlotTwist;
+})();
+
+/* ==========================================================================
+   Copa da Via Láctea: Hub do Torneio (8 Planetas) + Motor Real de Partida
+   ========================================================================== */
+
+(function wireCopaViaLactea() {
+  const tela = document.getElementById("tela-copa-galaxia");
+  const campeaoBanner = document.getElementById("galaxia-campeao-banner");
+  const proximoCard = document.getElementById("galaxia-proximo-card");
+  const chaveEl = document.getElementById("galaxia-chave");
+  const btnJogar = document.getElementById("btn-galaxia-jogar");
+  const btnSimular = document.getElementById("btn-galaxia-simular");
+  const btnNova = document.getElementById("btn-galaxia-nova");
+  const btnVoltar = document.getElementById("btn-galaxia-voltar");
+
+  if (!tela) return;
+
+  /** @type {ReturnType<typeof criarEstadoCopaViaLactea> | null} */
+  let galaxiaEstado = null;
+
+  function clonarElencoParaPartida(time) {
+    return {
+      titulares: time.titulares.map((j) => ({ ...j })),
+      reservas: time.reservas.map((j) => ({ ...j })),
+    };
+  }
+
+  function renderJogoCard(est, j) {
+    const tH = est.timesPorId[j.homeId];
+    const tA = est.timesPorId[j.awayId];
+    const card = document.createElement("div");
+    card.className =
+      "galaxia-jogo-card" +
+      (j.homeId === "terra" || j.awayId === "terra" ? " galaxia-jogo-card--terra" : "");
+
+    const fmtPlacar = (g, pen) => {
+      if (g == null) return "—";
+      return pen != null ? `${g} (${pen})` : String(g);
+    };
+
+    const mkLinha = (t, g, pen, venceu) => {
+      const div = document.createElement("div");
+      div.className = "galaxia-jogo-linha" + (venceu ? " galaxia-jogo-linha--vencedor" : "");
+      div.innerHTML = `<span><img src="${t.flag}" alt="" width="24" height="16" />${escapeHtml(t.nome)}</span><span class="galaxia-jogo-placar">${fmtPlacar(g, pen)}</span>`;
+      return div;
+    };
+
+    card.append(
+      mkLinha(tH, j.gh, j.penGh, j.winnerId === j.homeId),
+      mkLinha(tA, j.ga, j.penGa, j.winnerId === j.awayId),
+    );
+    return card;
+  }
+
+  function pintarHubGalaxia() {
+    if (!galaxiaEstado) galaxiaEstado = criarEstadoCopaViaLactea();
+    const est = galaxiaEstado;
+
+    if (chaveEl) {
+      chaveEl.replaceChildren();
+      const fases = [
+        { tit: "Quartas de Final", jogos: est.quartas },
+        { tit: "Semifinais", jogos: est.semi },
+        { tit: "Final Galáctica", jogos: est.final },
+      ];
+      for (const f of fases) {
+        const col = document.createElement("div");
+        col.className = "galaxia-fase-col";
+        const h = document.createElement("h3");
+        h.className = "galaxia-fase-tit";
+        h.textContent = f.tit;
+        col.appendChild(h);
+        if (f.jogos && f.jogos.length) {
+          for (const j of f.jogos) col.appendChild(renderJogoCard(est, j));
+        } else {
+          const vazio = document.createElement("div");
+          vazio.className = "galaxia-jogo-card";
+          vazio.innerHTML = `<span style="font-size:0.8rem;color:var(--muted)">A definir…</span>`;
+          col.appendChild(vazio);
+        }
+        chaveEl.appendChild(col);
+      }
+    }
+
+    const prox = jogoAtualTerraCopaGalaxia(est);
+    if (campeaoBanner) {
+      if (est.fase === "fim" && est.campeaoId) {
+        const camp = est.timesPorId[est.campeaoId];
+        campeaoBanner.hidden = false;
+        campeaoBanner.innerHTML =
+          est.campeaoId === "terra"
+            ? `🏆 <strong>SELEÇÃO DA TERRA CAMPEÃ DA VIA LÁCTEA!</strong> O planeta está salvo!`
+            : `🛸 <strong>${escapeHtml(camp.nome)}</strong> conquistou a Copa da Via Láctea!`;
+      } else {
+        campeaoBanner.hidden = true;
+      }
+    }
+
+    if (proximoCard) {
+      if (prox) {
+        const tH = est.timesPorId[prox.homeId];
+        const tA = est.timesPorId[prox.awayId];
+        const faseLab =
+          est.fase === "quartas"
+            ? "Quartas de Final"
+            : est.fase === "semi"
+              ? "Semifinal"
+              : "Final Galáctica";
+        proximoCard.hidden = false;
+        proximoCard.innerHTML = `
+          <span class="arb-estilo-pill">${faseLab}</span>
+          <span class="galaxia-proximo-time"><img src="${tH.flag}" alt="" width="30" height="20" />${escapeHtml(tH.nome)}</span>
+          <span style="color:var(--muted);font-weight:700">×</span>
+          <span class="galaxia-proximo-time"><img src="${tA.flag}" alt="" width="30" height="20" />${escapeHtml(tA.nome)}</span>`;
+      } else {
+        proximoCard.hidden = true;
+      }
+    }
+
+    if (btnJogar) btnJogar.hidden = !prox;
+    if (btnSimular) btnSimular.hidden = !prox;
+    if (btnNova) btnNova.hidden = est.fase !== "fim";
+  }
+
+  function abrirHubGalaxia(forcarNova = false) {
+    if (forcarNova || !galaxiaEstado) {
+      galaxiaEstado = criarEstadoCopaViaLactea();
+    }
+    esconderTodasTelasMenu();
+    if (els.jogoRoot) {
+      els.jogoRoot.setAttribute("hidden", "");
+      els.jogoRoot.style.display = "none";
+      els.jogoRoot.classList.remove("modo-galaxia");
+    }
+    tela.removeAttribute("hidden");
+    tela.style.removeProperty("display");
+    pintarHubGalaxia();
+    window.scrollTo(0, 0);
+  }
+
+  function entrarPartidaCopaGalaxia() {
+    if (!galaxiaEstado) galaxiaEstado = criarEstadoCopaViaLactea();
+    const prox = jogoAtualTerraCopaGalaxia(galaxiaEstado);
+    if (!prox) return;
+    const cpuId = prox.homeId === "terra" ? prox.awayId : prox.homeId;
+    const tTerra = galaxiaEstado.timesPorId.terra;
+    const tAlien = galaxiaEstado.timesPorId[cpuId];
+
+    tipoModoJogo = "galaxia";
+    timeJogador = clonarElencoParaPartida(tTerra);
+    timeCpu = clonarElencoParaPartida(tAlien);
+    snapshotElencoLimpo();
+    metaSelecaoJogador = {
+      id: tTerra.id,
+      nome: tTerra.nome,
+      sigla: tTerra.sigla,
+      iso: "xx",
+      flagUrl: tTerra.flag,
+    };
+    metaSelecaoCpu = {
+      id: tAlien.id,
+      nome: tAlien.nome,
+      sigla: tAlien.sigla,
+      iso: "xx",
+      flagUrl: tAlien.flag,
+    };
+    aplicarCabecalhosPainelSelecoes();
+    esconderTodasTelasMenu();
+    if (els.jogoRoot) {
+      els.jogoRoot.removeAttribute("hidden");
+      els.jogoRoot.style.removeProperty("display");
+    }
+    golsJogador = 0;
+    golsCpu = 0;
+    placarPenaltisPosDecisao = null;
+    golsPorJogadorNaPartida.clear();
+    fluxoForaDePartida = "pre_jogo";
+    partidaAtiva = false;
+    estadoGlobal = { minuto: 0, posseJogador: true, proximaZona: null };
+    renderEscalacoes(null);
+    atualizarPlacar();
+    atualizarSubsHud();
+    if (els.relogio) els.relogio.textContent = "0′";
+    if (els.etapaTempo) els.etapaTempo.textContent = "—";
+    if (els.log) {
+      els.log.innerHTML = "";
+      appendLog(
+        `<strong>🛸 Copa da Via Láctea:</strong> ${tTerra.nome} × ${tAlien.nome} — valendo vaga na próxima fase galáctica!`,
+      );
+    }
+    setZonaVisual(null);
+    atualizarBtnCentroRodada();
+    window.scrollTo(0, 0);
+  }
+
+  function finalizarJogoGalaxiaERetornarHub() {
+    if (!galaxiaEstado) {
+      abrirHubGalaxia(true);
+      return;
+    }
+    const prox = jogoAtualTerraCopaGalaxia(galaxiaEstado);
+    if (prox) {
+      const terraEhHome = prox.homeId === "terra";
+      const gh = terraEhHome ? golsJogador : golsCpu;
+      const ga = terraEhHome ? golsCpu : golsJogador;
+      prox.gh = gh;
+      prox.ga = ga;
+      if (gh > ga) {
+        prox.winnerId = prox.homeId;
+      } else if (ga > gh) {
+        prox.winnerId = prox.awayId;
+      } else {
+        // Desempate por pênaltis cósmicos se empatou no tempo regulamentar
+        let pH = 4;
+        let pA = 4;
+        const terraVencePen = Math.random() < 0.55;
+        if (terraEhHome) {
+          if (terraVencePen) pH = 5;
+          else pA = 5;
+        } else {
+          if (terraVencePen) pA = 5;
+          else pH = 5;
+        }
+        prox.penGh = pH;
+        prox.penGa = pA;
+        prox.winnerId = pH > pA ? prox.homeId : prox.awayId;
+      }
+      simularCpuFaseCopaGalaxia(galaxiaEstado, false);
+      avancarFaseCopaGalaxia(galaxiaEstado);
+    }
+    abrirHubGalaxia(false);
+  }
+
+  btnJogar?.addEventListener("click", entrarPartidaCopaGalaxia);
+  btnSimular?.addEventListener("click", () => {
+    if (!galaxiaEstado) return;
+    simularCpuFaseCopaGalaxia(galaxiaEstado, true);
+    avancarFaseCopaGalaxia(galaxiaEstado);
+    pintarHubGalaxia();
+  });
+  btnNova?.addEventListener("click", () => abrirHubGalaxia(true));
+  btnVoltar?.addEventListener("click", () => {
+    if (els.jogoRoot) els.jogoRoot.classList.remove("modo-galaxia");
+    esconderTodasTelasMenu();
+    if (els.telaInicio) {
+      els.telaInicio.removeAttribute("hidden");
+      els.telaInicio.style.removeProperty("display");
+    }
+    window.scrollTo(0, 0);
+  });
+
+  window.__qwertyFootballAbrirCopaViaLactea = () => abrirHubGalaxia(false);
+  window.__qwertyFootballFinalizarJogoGalaxia = finalizarJogoGalaxiaERetornarHub;
 })();
