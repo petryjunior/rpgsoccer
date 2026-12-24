@@ -162,12 +162,16 @@ import {
   descreverEfeitosEventoAleatorio,
 } from "./random-events.js";
 import {
-  PRATOS_CHEF,
-  EVENTOS_UBER,
+  CARREIRAS_ALT,
+  carreiraPorId,
   carregarProgressoCarreirasAlt,
   salvarProgressoCarreirasAlt,
-  tituloNivelChef,
-  tituloNivelUber,
+  xpNecessarioParaNivel,
+  nivelPorXp,
+  tituloNivelCarreira,
+  tarefasDesbloqueadasCarreira,
+  multiplicadoresUpgradesCarreira,
+  comprarUpgradeCarreira,
   atualizarConfiancaDiretoria,
   gerarVagasSelecoesEmCrise,
   sortearLetraCarreira,
@@ -8885,14 +8889,14 @@ atualizarBtnCentroRodada();
     if (!previewBody) return;
     previewBody.replaceChildren();
     const prog = carregarProgressoCarreirasAlt();
-    const grid = document.createElement("div");
-    grid.className = "preview-carreiras-grid";
 
-    const boxDem = document.createElement("div");
-    boxDem.className = "preview-carreira-box";
-    boxDem.innerHTML = `
-      <h3>🚨 Demissão &amp; Mercado</h3>
-      <p>Simula uma demissão pela diretoria, gera propostas reais de seleções em crise no ranking e libera as carreiras alternativas.</p>`;
+    const banner = document.createElement("div");
+    banner.className = "preview-carreiras-banner";
+    banner.innerHTML = `
+      <div>
+        <strong>🚨 Demissão &amp; Mercado de Seleções</strong>
+        <p>Abre o hub de demitido com 3 vagas de seleções em crise + todas as ${CARREIRAS_ALT.length} carreiras alternativas.</p>
+      </div>`;
     const btnDem = document.createElement("button");
     btnDem.type = "button";
     btnDem.className = "btn pri";
@@ -8906,44 +8910,33 @@ atualizarBtnCentroRodada();
         window.__qwertyFootballAbrirTelaCarreiras({ demitidoPor: nomeSel });
       }
     });
-    boxDem.appendChild(btnDem);
+    banner.appendChild(btnDem);
 
-    const boxChef = document.createElement("div");
-    boxChef.className = "preview-carreira-box";
-    boxChef.innerHTML = `
-      <h3>👨‍🍳 Chef de Cozinha</h3>
-      <p>Tema de bistrô! Monte pedidos digitando sequências de teclas antes do cliente perder a paciência. Nível atual: <strong>${tituloNivelChef(prog.chef.nivel)}</strong> (R$ ${prog.chef.dinheiro}).</p>`;
-    const btnChef = document.createElement("button");
-    btnChef.type = "button";
-    btnChef.className = "btn pri";
-    btnChef.textContent = "Abrir Cozinha (Chef)";
-    btnChef.addEventListener("click", () => {
-      if (previewOv) previewOv.hidden = true;
-      if (typeof window.__qwertyFootballIniciarCarreiraAlt === "function") {
-        window.__qwertyFootballIniciarCarreiraAlt("chef");
-      }
-    });
-    boxChef.appendChild(btnChef);
+    const grid = document.createElement("div");
+    grid.className = "preview-carreiras-grid";
+    for (const def of CARREIRAS_ALT) {
+      const st = prog[def.id];
+      const box = document.createElement("div");
+      box.className = `preview-carreira-box ${def.cardClasse}`;
+      box.innerHTML = `
+        <h3>${def.icone} ${def.nome}</h3>
+        <p>${def.resumo}</p>
+        <div class="carreira-alt-meta">${tituloNivelCarreira(def, st.nivel)} · R$ ${st.dinheiro} · ${st.upgrades.length}/3 upgrades</div>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn pri";
+      btn.textContent = `Jogar (${def.tituloJogo})`;
+      btn.addEventListener("click", () => {
+        if (previewOv) previewOv.hidden = true;
+        if (typeof window.__qwertyFootballIniciarCarreiraAlt === "function") {
+          window.__qwertyFootballIniciarCarreiraAlt(def.id);
+        }
+      });
+      box.appendChild(btn);
+      grid.appendChild(box);
+    }
 
-    const boxUber = document.createElement("div");
-    boxUber.className = "preview-carreira-box";
-    boxUber.innerHTML = `
-      <h3>🚗 Motorista de App</h3>
-      <p>Tema GPS noturno! Reaja a imprevistos no trânsito em tempo real, mantenha sua nota (⭐ ${prog.uber.nota.toFixed(2)}) e suba de categoria. Nível: <strong>${tituloNivelUber(prog.uber.nivel)}</strong>.</p>`;
-    const btnUber = document.createElement("button");
-    btnUber.type = "button";
-    btnUber.className = "btn pri";
-    btnUber.textContent = "Entrar no App (Uber)";
-    btnUber.addEventListener("click", () => {
-      if (previewOv) previewOv.hidden = true;
-      if (typeof window.__qwertyFootballIniciarCarreiraAlt === "function") {
-        window.__qwertyFootballIniciarCarreiraAlt("uber");
-      }
-    });
-    boxUber.appendChild(btnUber);
-
-    grid.append(boxDem, boxChef, boxUber);
-    previewBody.appendChild(grid);
+    previewBody.append(banner, grid);
   }
 
   function renderPreviewTabAtual() {
@@ -9092,13 +9085,14 @@ atualizarBtnCentroRodada();
 
   const resumoTitulo = document.getElementById("carreira-resumo-titulo");
   const resumoStats = document.getElementById("carreira-resumo-stats");
+  const lojaResumo = document.getElementById("carreira-loja-resumo");
   const propostaRetorno = document.getElementById("carreira-proposta-retorno");
   const btnNovoTurno = document.getElementById("btn-carreira-novo-turno");
   const btnVoltarHub = document.getElementById("btn-carreira-voltar-hub");
 
   if (!tela) return;
 
-  /** @type {'chef' | 'uber' | null} */
+  /** @type {string | null} */
   let modoAtual = null;
   let turnoAtivo = false;
   let rodadaAtual = 0;
@@ -9106,6 +9100,7 @@ atualizarBtnCentroRodada();
   let acertosTurno = 0;
   let ganhoTurno = 0;
   let sequenciaAtual = 0;
+  let escudoDisponivelNoTurno = false;
   /** @type {string[]} */
   let sequenciaAlvo = [];
   let idxLetraAtual = 0;
@@ -9134,10 +9129,28 @@ atualizarBtnCentroRodada();
     if (resumoView) resumoView.hidden = qual !== "resumo";
   }
 
-  function aplicarTemaCarreira(modo) {
-    tela.classList.remove("carreira-theme-chef", "carreira-theme-uber");
-    if (modo === "chef") tela.classList.add("carreira-theme-chef");
-    if (modo === "uber") tela.classList.add("carreira-theme-uber");
+  function aplicarTemaCarreira(modoId) {
+    for (const c of CARREIRAS_ALT) tela.classList.remove(c.temaClasse);
+    if (modoId) {
+      const def = carreiraPorId(modoId);
+      if (def) tela.classList.add(def.temaClasse);
+    }
+  }
+
+  function htmlBarraXpCarreira(st) {
+    const proxNivel = Math.min(5, st.nivel + 1);
+    const xpAtualBase = xpNecessarioParaNivel(st.nivel);
+    const xpProx = xpNecessarioParaNivel(proxNivel);
+    const pct =
+      st.nivel >= 5
+        ? 100
+        : Math.max(0, Math.min(100, Math.round(((st.xp - xpAtualBase) / Math.max(1, xpProx - xpAtualBase)) * 100)));
+    const label = st.nivel >= 5 ? "Nível máximo atingido!" : `${st.xp} / ${xpProx} XP`;
+    return `
+      <div class="carreira-xp-wrap">
+        <div class="carreira-xp-track"><div class="carreira-xp-fill" style="width:${pct}%"></div></div>
+        <span class="carreira-xp-txt">${label}</span>
+      </div>`;
   }
 
   function tecladoVisivel() {
@@ -9247,35 +9260,61 @@ atualizarBtnCentroRodada();
     const prog = carregarProgressoCarreirasAlt();
     if (altCards) {
       altCards.replaceChildren();
-
-      const cChef = document.createElement("div");
-      cChef.className = "carreira-alt-card carreira-alt-card--chef";
-      cChef.innerHTML = `
-        <h4>👨‍🍳 Chef de Cozinha</h4>
-        <p>Monte pratos sob pressão digitando as sequências de teclas antes que o pedido queime.</p>
-        <div class="carreira-alt-meta">${tituloNivelChef(prog.chef.nivel)} · ${prog.chef.pratosServidos} pratos · R$ ${prog.chef.dinheiro}</div>`;
-      const bChef = document.createElement("button");
-      bChef.type = "button";
-      bChef.className = "btn pri";
-      bChef.textContent = "Abrir Cozinha";
-      bChef.addEventListener("click", () => iniciarTurnoCarreira("chef"));
-      cChef.appendChild(bChef);
-
-      const cUber = document.createElement("div");
-      cUber.className = "carreira-alt-card carreira-alt-card--uber";
-      cUber.innerHTML = `
-        <h4>🚗 Motorista de App</h4>
-        <p>Reaja rápido aos imprevistos do trânsito, evite multas e mantenha sua nota 5 estrelas.</p>
-        <div class="carreira-alt-meta">${tituloNivelUber(prog.uber.nivel)} · ⭐ ${prog.uber.nota.toFixed(2)} · R$ ${prog.uber.dinheiro}</div>`;
-      const bUber = document.createElement("button");
-      bUber.type = "button";
-      bUber.className = "btn pri";
-      bUber.textContent = "Entrar no App";
-      bUber.addEventListener("click", () => iniciarTurnoCarreira("uber"));
-      cUber.appendChild(bUber);
-
-      altCards.append(cChef, cUber);
+      for (const def of CARREIRAS_ALT) {
+        const st = prog[def.id];
+        const card = document.createElement("div");
+        card.className = `carreira-alt-card ${def.cardClasse}`;
+        const extra =
+          def.id === "uber" && typeof st.nota === "number"
+            ? ` · ⭐ ${st.nota.toFixed(2)}`
+            : ` · ${st.feitos} feitos`;
+        card.innerHTML = `
+          <h4>${def.icone} ${def.nome}</h4>
+          <p>${def.resumo}</p>
+          <div class="carreira-alt-meta">${tituloNivelCarreira(def, st.nivel)} · R$ ${st.dinheiro}${extra} · ${st.upgrades.length}/3 upgrades</div>
+          ${htmlBarraXpCarreira(st)}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn pri";
+        btn.textContent = `Trabalhar (${def.tituloJogo})`;
+        btn.addEventListener("click", () => iniciarTurnoCarreira(def.id));
+        card.appendChild(btn);
+        altCards.appendChild(card);
+      }
     }
+  }
+
+  function renderLojaUpgradesCarreira(carreiraId) {
+    if (!lojaResumo) return;
+    const def = carreiraPorId(carreiraId);
+    const prog = carregarProgressoCarreirasAlt();
+    const st = prog[def.id];
+    lojaResumo.replaceChildren();
+
+    const topo = document.createElement("div");
+    topo.className = "carreira-loja-topo";
+    topo.innerHTML = `<span class="carreira-secao-titulo" style="margin:0">🛒 Loja de Upgrades — ${def.nome}</span><span class="carreira-loja-saldo">Saldo: R$ ${st.dinheiro}</span>`;
+
+    const grid = document.createElement("div");
+    grid.className = "carreira-loja-grid";
+    for (const up of def.upgrades) {
+      const comprado = st.upgrades.includes(up.id);
+      const card = document.createElement("div");
+      card.className = "carreira-up-card" + (comprado ? " carreira-up-card--comprado" : "");
+      card.innerHTML = `<strong>${up.icone} ${up.nome}</strong><small>${up.desc}</small>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = comprado ? "btn sec" : "btn pri";
+      btn.disabled = comprado || st.dinheiro < up.custo;
+      btn.textContent = comprado ? "Comprado ✓" : `Comprar · R$ ${up.custo}`;
+      btn.addEventListener("click", () => {
+        const res = comprarUpgradeCarreira(prog, def.id, up.id);
+        if (res.ok) renderLojaUpgradesCarreira(def.id);
+      });
+      card.appendChild(btn);
+      grid.appendChild(card);
+    }
+    lojaResumo.append(topo, grid);
   }
 
   function animarBarraCarreira(ms) {
@@ -9303,12 +9342,17 @@ atualizarBtnCentroRodada();
   }
 
   function atualizarHudTurno() {
+    if (!modoAtual) return;
     const prog = carregarProgressoCarreirasAlt();
+    const st = prog[modoAtual];
     if (jogoRodada) jogoRodada.textContent = `${Math.min(rodadaAtual, TOTAL_RODADAS)} / ${TOTAL_RODADAS}`;
     if (jogoGanho) jogoGanho.textContent = `R$ ${ganhoTurno}`;
     if (jogoExtra) {
+      const escudoTxt = escudoDisponivelNoTurno ? " · 🛡️" : "";
       jogoExtra.textContent =
-        modoAtual === "chef" ? `🔥 ${sequenciaAtual}` : `⭐ ${prog.uber.nota.toFixed(2)}`;
+        modoAtual === "uber" && typeof st?.nota === "number"
+          ? `⭐ ${st.nota.toFixed(2)}${escudoTxt}`
+          : `🔥 ${sequenciaAtual}${escudoTxt}`;
     }
   }
 
@@ -9316,44 +9360,37 @@ atualizarBtnCentroRodada();
     limparTimersCarreira();
     turnoAtivo = false;
     window.removeEventListener("keydown", onKeydownCarreira, true);
+    if (!modoAtual) return;
 
+    const def = carreiraPorId(modoAtual);
     const prog = carregarProgressoCarreirasAlt();
-    let subiuNivel = false;
-    let nivelLabel = "";
-
-    if (modoAtual === "chef") {
-      prog.chef.dinheiro += ganhoTurno;
-      prog.chef.pratosServidos += acertosTurno;
-      prog.chef.xp += acertosTurno * 25;
-      prog.chef.melhorSequencia = Math.max(prog.chef.melhorSequencia, sequenciaAtual);
-      const novoNivel = Math.min(5, Math.floor(prog.chef.xp / 140));
-      subiuNivel = novoNivel > prog.chef.nivel;
-      prog.chef.nivel = Math.max(prog.chef.nivel, novoNivel);
-      nivelLabel = tituloNivelChef(prog.chef.nivel);
-    } else if (modoAtual === "uber") {
-      prog.uber.dinheiro += ganhoTurno;
-      prog.uber.corridas += acertosTurno;
-      prog.uber.xp += acertosTurno * 25;
+    const st = prog[def.id];
+    const nivelAntes = st.nivel;
+    st.dinheiro += ganhoTurno;
+    st.feitos += acertosTurno;
+    st.xp += acertosTurno * 28;
+    st.melhorSequencia = Math.max(st.melhorSequencia, sequenciaAtual);
+    if (def.id === "uber" && typeof st.nota === "number") {
       const deltaNota = (acertosTurno - (TOTAL_RODADAS - acertosTurno)) * 0.03;
-      prog.uber.nota = Math.max(3.5, Math.min(5.0, Number((prog.uber.nota + deltaNota).toFixed(2))));
-      const novoNivel = Math.min(5, Math.floor(prog.uber.xp / 140));
-      subiuNivel = novoNivel > prog.uber.nivel;
-      prog.uber.nivel = Math.max(prog.uber.nivel, novoNivel);
-      nivelLabel = tituloNivelUber(prog.uber.nivel);
+      st.nota = Math.max(3.5, Math.min(5.0, Number((st.nota + deltaNota).toFixed(2))));
     }
+    st.nivel = nivelPorXp(st.xp);
+    const subiuNivel = st.nivel > nivelAntes;
     salvarProgressoCarreirasAlt(prog);
 
     mostrarSubView("resumo");
     if (resumoTitulo) {
-      resumoTitulo.textContent =
-        modoAtual === "chef" ? "👨‍🍳 Fim do Turno na Cozinha" : "🚗 Fim do Turno no App";
+      resumoTitulo.textContent = `${def.icone} Fim do Turno — ${def.tituloJogo}`;
     }
     if (resumoStats) {
       resumoStats.innerHTML = `
         <div><span>Acertos no turno</span><strong>${acertosTurno} / ${TOTAL_RODADAS}</strong></div>
         <div><span>Ganho do turno</span><strong>+R$ ${ganhoTurno}</strong></div>
-        <div><span>Cargo atual</span><strong>${nivelLabel}${subiuNivel ? " ⬆️" : ""}</strong></div>`;
+        <div><span>Cargo atual</span><strong>${tituloNivelCarreira(def, st.nivel)}${subiuNivel ? " ⬆️" : ""}</strong></div>
+        <div><span>Evolução (XP)</span>${htmlBarraXpCarreira(st)}</div>`;
     }
+
+    renderLojaUpgradesCarreira(def.id);
 
     if (propostaRetorno) {
       const vagas = gerarVagasSelecoesEmCrise(
@@ -9383,56 +9420,56 @@ atualizarBtnCentroRodada();
   function proximaRodadaCarreira() {
     limparTimersCarreira();
     rodadaAtual++;
-    if (rodadaAtual > TOTAL_RODADAS) {
+    if (!modoAtual || rodadaAtual > TOTAL_RODADAS) {
       finalizarTurnoCarreira();
       return;
     }
     idxLetraAtual = 0;
     atualizarHudTurno();
+    const def = carreiraPorId(modoAtual);
+    const prog = carregarProgressoCarreirasAlt();
+    const st = prog[def.id];
+    const { multTempo, multPagamento } = multiplicadoresUpgradesCarreira(st);
     const multDif = multiplicadorTempoQtePorDificuldade();
     const multTouch = isDispositivoTouch() && tecladoVisivel() ? 1.25 : 1;
 
-    if (modoAtual === "chef") {
-      const prato = PRATOS_CHEF[Math.floor(Math.random() * PRATOS_CHEF.length)];
-      itemAtualPagamento = prato.pagamento;
-      sequenciaAlvo = Array.from({ length: prato.letras }, () => sortearLetraCarreira());
-      if (promptIcone) promptIcone.textContent = prato.icone;
-      if (promptTitulo) promptTitulo.textContent = `${prato.nome} · R$ ${prato.pagamento}`;
-      if (promptFeedback) promptFeedback.textContent = "Digite a sequência para montar o prato!";
-      renderKeycapsCarreira();
-      const tempoMs = Math.round((2400 + prato.letras * 550) * multDif * multTouch);
-      animarBarraCarreira(tempoMs);
-      timerRodada = setTimeout(() => {
-        if (!turnoAtivo) return;
-        sequenciaAtual = 0;
-        if (promptFeedback) promptFeedback.textContent = "O prato queimou! Cliente cancelou.";
-        barra?.classList.add("qte-barra--falha");
-        renderKeycapsCarreira(idxLetraAtual);
-        timerProxima = setTimeout(proximaRodadaCarreira, 850);
-      }, tempoMs);
-    } else {
-      const ev = EVENTOS_UBER[Math.floor(Math.random() * EVENTOS_UBER.length)];
-      itemAtualPagamento = ev.pagamento;
-      sequenciaAlvo = [sortearLetraCarreira()];
-      if (promptIcone) promptIcone.textContent = ev.icone;
-      if (promptTitulo) promptTitulo.textContent = ev.texto;
-      if (promptFeedback) promptFeedback.textContent = "Reaja rápido antes do tempo acabar!";
-      renderKeycapsCarreira();
-      const tempoMs = Math.round(1450 * multDif * multTouch);
-      animarBarraCarreira(tempoMs);
-      timerRodada = setTimeout(() => {
-        if (!turnoAtivo) return;
-        sequenciaAtual = 0;
-        if (promptFeedback) promptFeedback.textContent = "Atrasou na reação! Passageiro deu 3 estrelas.";
-        barra?.classList.add("qte-barra--falha");
-        renderKeycapsCarreira(0);
-        timerProxima = setTimeout(proximaRodadaCarreira, 850);
-      }, tempoMs);
+    const pool = tarefasDesbloqueadasCarreira(def, st.nivel);
+    const tarefa = pool[Math.floor(Math.random() * pool.length)];
+    itemAtualPagamento = Math.round(tarefa.pagamento * multPagamento);
+    sequenciaAlvo = Array.from({ length: tarefa.letras }, () => sortearLetraCarreira());
+
+    if (promptIcone) promptIcone.textContent = tarefa.icone;
+    if (promptTitulo) {
+      promptTitulo.textContent =
+        def.tipoGameplay === "sequencia"
+          ? `${tarefa.texto} · R$ ${itemAtualPagamento}`
+          : tarefa.texto;
     }
+    if (promptFeedback) {
+      promptFeedback.textContent =
+        tarefa.letras > 1
+          ? "Digite a sequência antes do tempo acabar!"
+          : "Reaja rápido antes do tempo acabar!";
+    }
+    renderKeycapsCarreira();
+    const baseMs = def.tempoBaseMs + Math.max(0, tarefa.letras - 1) * def.tempoPorLetraMs;
+    const tempoMs = Math.round(baseMs * multTempo * multDif * multTouch);
+    animarBarraCarreira(tempoMs);
+
+    timerRodada = setTimeout(() => {
+      if (!turnoAtivo) return;
+      sequenciaAtual = 0;
+      atualizarHudTurno();
+      if (promptFeedback) promptFeedback.textContent = def.msgTempo;
+      barra?.classList.add("qte-barra--falha");
+      renderKeycapsCarreira(idxLetraAtual);
+      timerProxima = setTimeout(proximaRodadaCarreira, 850);
+    }, tempoMs);
   }
 
   function processarTeclaCarreira(chUpper) {
-    if (!turnoAtivo || timerProxima !== null) return;
+    if (!turnoAtivo || timerProxima !== null || !modoAtual) return;
+    const def = carreiraPorId(modoAtual);
     const alvo = sequenciaAlvo[idxLetraAtual];
     if (!alvo) return;
     if (chUpper === alvo) {
@@ -9446,12 +9483,15 @@ atualizarBtnCentroRodada();
         atualizarHudTurno();
         barra?.classList.add("qte-barra--acerto");
         if (promptFeedback) {
-          promptFeedback.textContent =
-            modoAtual === "chef"
-              ? `Prato servido! +R$ ${itemAtualPagamento}`
-              : `Manobra limpa! +R$ ${itemAtualPagamento}`;
+          promptFeedback.textContent = `${def.msgAcerto} +R$ ${itemAtualPagamento}`;
         }
         timerProxima = setTimeout(proximaRodadaCarreira, 550);
+      }
+    } else if (escudoDisponivelNoTurno) {
+      escudoDisponivelNoTurno = false;
+      atualizarHudTurno();
+      if (promptFeedback) {
+        promptFeedback.textContent = `🛡️ Escudo salvou seu erro (${chUpper})! Continue com ${alvo}!`;
       }
     } else {
       limparTimersCarreira();
@@ -9460,10 +9500,7 @@ atualizarBtnCentroRodada();
       barra?.classList.add("qte-barra--falha");
       renderKeycapsCarreira(idxLetraAtual);
       if (promptFeedback) {
-        promptFeedback.textContent =
-          modoAtual === "chef"
-            ? `Errou o ingrediente (${chUpper})! Pedido perdido.`
-            : `Tecla errada (${chUpper})! Levou buzinaço.`;
+        promptFeedback.textContent = `${def.msgErro} (${chUpper})`;
       }
       timerProxima = setTimeout(proximaRodadaCarreira, 800);
     }
@@ -9480,23 +9517,25 @@ atualizarBtnCentroRodada();
     processarTeclaCarreira(up);
   }
 
-  function iniciarTurnoCarreira(modo) {
+  function iniciarTurnoCarreira(modoId) {
+    const def = carreiraPorId(modoId);
     esconderTodasTelasMenu();
     tela.removeAttribute("hidden");
     tela.style.removeProperty("display");
-    modoAtual = modo;
-    aplicarTemaCarreira(modo);
+    modoAtual = def.id;
+    aplicarTemaCarreira(def.id);
     mostrarSubView("jogo");
     montarTecladoCarreiraSeNecessario();
     sincronizarTecladoCarreira();
 
     const prog = carregarProgressoCarreirasAlt();
-    if (jogoIcone) jogoIcone.textContent = modo === "chef" ? "👨‍🍳" : "🚗";
-    if (jogoTitulo) jogoTitulo.textContent = modo === "chef" ? "QWERTY Kitchen" : "QWERTY Driver";
-    if (jogoNivel) {
-      jogoNivel.textContent =
-        modo === "chef" ? tituloNivelChef(prog.chef.nivel) : tituloNivelUber(prog.uber.nivel);
-    }
+    const st = prog[def.id];
+    const { temEscudo } = multiplicadoresUpgradesCarreira(st);
+    escudoDisponivelNoTurno = temEscudo;
+
+    if (jogoIcone) jogoIcone.textContent = def.icone;
+    if (jogoTitulo) jogoTitulo.textContent = def.tituloJogo;
+    if (jogoNivel) jogoNivel.textContent = tituloNivelCarreira(def, st.nivel);
 
     rodadaAtual = 0;
     acertosTurno = 0;
