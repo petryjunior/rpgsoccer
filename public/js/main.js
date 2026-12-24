@@ -9105,6 +9105,7 @@ atualizarBtnCentroRodada();
   let ganhoTurno = 0;
   let sequenciaAtual = 0;
   let escudoDisponivelNoTurno = false;
+  let rodadaFalhouPorErro = false;
   /** @type {string[]} */
   let sequenciaAlvo = [];
   let idxLetraAtual = 0;
@@ -9458,6 +9459,7 @@ atualizarBtnCentroRodada();
       return;
     }
     idxLetraAtual = 0;
+    rodadaFalhouPorErro = false;
     atualizarHudTurno();
     const def = carreiraPorId(modoAtual);
     const prog = carregarProgressoCarreirasAlt();
@@ -9492,6 +9494,10 @@ atualizarBtnCentroRodada();
 
     timerRodada = setTimeout(() => {
       if (!turnoAtivo) return;
+      if (rodadaFalhouPorErro) {
+        proximaRodadaCarreira();
+        return;
+      }
       sequenciaAtual = 0;
       if (tarefaAtualObj) {
         historicoTurno.push({
@@ -9511,7 +9517,7 @@ atualizarBtnCentroRodada();
   }
 
   function processarTeclaCarreira(chUpper) {
-    if (!turnoAtivo || aguardandoInicioTurno || timerProxima !== null || !modoAtual) return;
+    if (!turnoAtivo || aguardandoInicioTurno || rodadaFalhouPorErro || timerProxima !== null || !modoAtual) return;
     const def = carreiraPorId(modoAtual);
     const alvo = sequenciaAlvo[idxLetraAtual];
     if (!alvo) return;
@@ -9546,7 +9552,7 @@ atualizarBtnCentroRodada();
         promptFeedback.textContent = `🛡️ Escudo salvou seu erro (${chUpper})! Continue com ${alvo}!`;
       }
     } else {
-      limparTimersCarreira();
+      rodadaFalhouPorErro = true;
       sequenciaAtual = 0;
       if (tarefaAtualObj) {
         historicoTurno.push({
@@ -9561,9 +9567,8 @@ atualizarBtnCentroRodada();
       barra?.classList.add("qte-barra--falha");
       renderKeycapsCarreira(idxLetraAtual);
       if (promptFeedback) {
-        promptFeedback.textContent = `${def.msgErro} (${chUpper})`;
+        promptFeedback.textContent = `${def.msgErro} (${chUpper}) — aguardando o próximo…`;
       }
-      timerProxima = setTimeout(proximaRodadaCarreira, 800);
     }
   }
 
