@@ -106,7 +106,8 @@ export function isDispositivoTouch() {
   if (typeof window === "undefined") return false;
   const coarse = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
   const touchPoints = typeof navigator !== "undefined" && (navigator.maxTouchPoints ?? 0) > 0;
-  return coarse || touchPoints;
+  const narrowMobile = window.innerWidth <= 768;
+  return coarse || touchPoints || narrowMobile;
 }
 
 /**

@@ -87,7 +87,7 @@ import {
   setTecladoVirtualModo,
   deveMostrarTecladoVirtualQte,
   isDispositivoTouch,
-} from "./game-settings.js?v=neon2";
+} from "./game-settings.js?v=neon3";
 import {
   carregarCampanhaAtiva,
   salvarCampanhaAtiva,
@@ -9579,6 +9579,7 @@ atualizarBtnCentroRodada();
 
   btnVoltarHub?.addEventListener("click", () => {
     renderHubCarreiras({});
+    window.scrollTo(0, 0);
   });
 
   btnVoltarMenu?.addEventListener("click", () => {
