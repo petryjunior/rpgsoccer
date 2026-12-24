@@ -9155,6 +9155,7 @@ atualizarBtnCentroRodada();
   let modoAtual = null;
   let turnoAtivo = false;
   let aguardandoInicioTurno = false;
+  let aguardandoTeclasTurno = false;
   let rodadaAtual = 0;
   const TOTAL_RODADAS = 6;
   let acertosTurno = 0;
@@ -9171,13 +9172,26 @@ atualizarBtnCentroRodada();
   /** @type {{ icone: string, texto: string, ok: boolean, pagamento: number, detalhe: string }[]} */
   let historicoTurno = [];
   /** @type {ReturnType<typeof setTimeout> | null} */
+  let timerLeitura = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let timerRodada = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   let timerProxima = null;
   let tecladoMontado = false;
   let tecladoForcado = null;
 
+  function calcularTempoLeituraMs(texto) {
+    const len = String(texto || "").length;
+    const baseLeitura = Math.min(3400, Math.max(1350, 700 + len * 42));
+    const jitter = 350 + Math.floor(Math.random() * 800);
+    return Math.round(baseLeitura + jitter);
+  }
+
   function limparTimersCarreira() {
+    if (timerLeitura !== null) {
+      clearTimeout(timerLeitura);
+      timerLeitura = null;
+    }
     if (timerRodada !== null) {
       clearTimeout(timerRodada);
       timerRodada = null;
@@ -9516,6 +9530,7 @@ atualizarBtnCentroRodada();
     }
     idxLetraAtual = 0;
     rodadaFalhouPorErro = false;
+    aguardandoTeclasTurno = true;
     atualizarHudTurno();
     const def = carreiraPorId(modoAtual);
     const prog = carregarProgressoCarreirasAlt();
@@ -9537,43 +9552,69 @@ atualizarBtnCentroRodada();
           ? `${tarefa.texto} · R$ ${itemAtualPagamento}`
           : tarefa.texto;
     }
-    if (promptFeedback) {
-      promptFeedback.textContent =
-        tarefa.letras > 1
-          ? "Digite a sequência antes do tempo acabar!"
-          : "Reaja rápido antes do tempo acabar!";
+    if (promptFeedback) promptFeedback.textContent = "Leia e prepare-se…";
+    if (keycapsWrap) {
+      keycapsWrap.innerHTML = `<span class="carreira-aguarde-pill">⏳ Prepare-se…</span>`;
     }
-    renderKeycapsCarreira();
+    if (barra) {
+      barra.style.transition = "none";
+      barra.style.transform = "scaleX(1)";
+      barra.classList.remove("qte-barra--acerto", "qte-barra--falha");
+    }
+
     const baseMs = def.tempoBaseMs + Math.max(0, tarefa.letras - 1) * def.tempoPorLetraMs;
     const tempoMs = Math.round(baseMs * multTempo * multDif * multTouch);
-    animarBarraCarreira(tempoMs);
+    const leituraMs = calcularTempoLeituraMs(tarefa.texto);
 
-    timerRodada = setTimeout(() => {
+    timerLeitura = setTimeout(() => {
+      timerLeitura = null;
       if (!turnoAtivo) return;
-      if (rodadaFalhouPorErro) {
-        proximaRodadaCarreira();
-        return;
+      aguardandoTeclasTurno = false;
+      if (promptFeedback) {
+        promptFeedback.textContent =
+          tarefa.letras > 1
+            ? "Digite a sequência antes do tempo acabar!"
+            : "Reaja rápido antes do tempo acabar!";
       }
-      sequenciaAtual = 0;
-      if (tarefaAtualObj) {
-        historicoTurno.push({
-          icone: tarefaAtualObj.icone,
-          texto: tarefaAtualObj.texto,
-          ok: false,
-          pagamento: 0,
-          detalhe: "Tempo esgotado",
-        });
-      }
-      atualizarHudTurno();
-      if (promptFeedback) promptFeedback.textContent = def.msgTempo;
-      barra?.classList.add("qte-barra--falha");
-      renderKeycapsCarreira(idxLetraAtual);
-      timerProxima = setTimeout(proximaRodadaCarreira, 850);
-    }, tempoMs);
+      renderKeycapsCarreira();
+      animarBarraCarreira(tempoMs);
+
+      timerRodada = setTimeout(() => {
+        if (!turnoAtivo) return;
+        if (rodadaFalhouPorErro) {
+          proximaRodadaCarreira();
+          return;
+        }
+        sequenciaAtual = 0;
+        if (tarefaAtualObj) {
+          historicoTurno.push({
+            icone: tarefaAtualObj.icone,
+            texto: tarefaAtualObj.texto,
+            ok: false,
+            pagamento: 0,
+            detalhe: "Tempo esgotado",
+          });
+        }
+        atualizarHudTurno();
+        if (promptFeedback) promptFeedback.textContent = def.msgTempo;
+        barra?.classList.add("qte-barra--falha");
+        renderKeycapsCarreira(idxLetraAtual);
+        timerProxima = setTimeout(proximaRodadaCarreira, 850);
+      }, tempoMs);
+    }, leituraMs);
   }
 
   function processarTeclaCarreira(chUpper) {
-    if (!turnoAtivo || aguardandoInicioTurno || rodadaFalhouPorErro || timerProxima !== null || !modoAtual) return;
+    if (
+      !turnoAtivo ||
+      aguardandoInicioTurno ||
+      aguardandoTeclasTurno ||
+      rodadaFalhouPorErro ||
+      timerProxima !== null ||
+      !modoAtual
+    ) {
+      return;
+    }
     const def = carreiraPorId(modoAtual);
     const alvo = sequenciaAlvo[idxLetraAtual];
     if (!alvo) return;
@@ -9791,6 +9832,7 @@ atualizarBtnCentroRodada();
   let modo = null;
   let ativo = false;
   let aguardandoInicio = false;
+  let aguardandoTeclas = false;
   let falhouPorErro = false;
   let idxEtapa = -1;
   /** @type {any[]} */
@@ -9811,13 +9853,26 @@ atualizarBtnCentroRodada();
   let moral = 60;
 
   /** @type {ReturnType<typeof setTimeout> | null} */
+  let timerLeitura = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let timerEtapa = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   let timerProx = null;
   let tecMontado = false;
   let tecForcado = null;
 
+  function calcularTempoLeituraTwistMs(titulo, desc) {
+    const len = String(titulo || "").length + String(desc || "").length;
+    const baseLeitura = Math.min(4200, Math.max(1650, 850 + len * 26));
+    const jitter = 400 + Math.floor(Math.random() * 900);
+    return Math.round(baseLeitura + jitter);
+  }
+
   function limparTimers() {
+    if (timerLeitura !== null) {
+      clearTimeout(timerLeitura);
+      timerLeitura = null;
+    }
     if (timerEtapa !== null) {
       clearTimeout(timerEtapa);
       timerEtapa = null;
@@ -10018,6 +10073,7 @@ atualizarBtnCentroRodada();
     const et = etapas[idxEtapa];
     idxLetra = 0;
     falhouPorErro = false;
+    aguardandoTeclas = true;
     seqAlvo = Array.from({ length: et.letras }, () => sortearLetraTwist());
     atualizarHud();
 
@@ -10027,30 +10083,46 @@ atualizarBtnCentroRodada();
         modo === "space" ? `${et.minuto}′ — ${et.titulo}` : `Dia ${et.dia} — ${et.titulo}`;
     }
     if (promptDesc) promptDesc.textContent = et.descricao;
-    if (promptFb) promptFb.textContent = "Digite a sequência antes do tempo acabar!";
-    renderKeycaps();
+    if (promptFb) promptFb.textContent = "Leia a situação e prepare-se…";
+    if (keycapsWrap) {
+      keycapsWrap.innerHTML = `<span class="carreira-aguarde-pill">⏳ Prepare-se…</span>`;
+    }
+    if (barra) {
+      barra.style.transition = "none";
+      barra.style.transform = "scaleX(1)";
+      barra.classList.remove("qte-barra--acerto", "qte-barra--falha");
+    }
 
     const multDif = multiplicadorTempoQtePorDificuldade();
     const multTouch = isDispositivoTouch() && tecVisivel() ? 1.25 : 1;
     const tempoMs = Math.round(et.tempoBaseMs * multDif * multTouch);
-    animarBarra(tempoMs);
+    const leituraMs = calcularTempoLeituraTwistMs(et.titulo, et.descricao);
 
-    timerEtapa = setTimeout(() => {
+    timerLeitura = setTimeout(() => {
+      timerLeitura = null;
       if (!ativo) return;
-      if (falhouPorErro) {
-        proximaEtapa();
-        return;
-      }
-      aplicarResultadoEtapa(false, "Tempo esgotado");
-      if (promptFb) promptFb.textContent = et.msgFalha;
-      barra?.classList.add("qte-barra--falha");
-      renderKeycaps(idxLetra);
-      timerProx = setTimeout(proximaEtapa, 950);
-    }, tempoMs);
+      aguardandoTeclas = false;
+      if (promptFb) promptFb.textContent = "Digite a sequência antes do tempo acabar!";
+      renderKeycaps();
+      animarBarra(tempoMs);
+
+      timerEtapa = setTimeout(() => {
+        if (!ativo) return;
+        if (falhouPorErro) {
+          proximaEtapa();
+          return;
+        }
+        aplicarResultadoEtapa(false, "Tempo esgotado");
+        if (promptFb) promptFb.textContent = et.msgFalha;
+        barra?.classList.add("qte-barra--falha");
+        renderKeycaps(idxLetra);
+        timerProx = setTimeout(proximaEtapa, 950);
+      }, tempoMs);
+    }, leituraMs);
   }
 
   function processarTeclaTwist(chUpper) {
-    if (!ativo || aguardandoInicio || falhouPorErro || timerProx !== null) return;
+    if (!ativo || aguardandoInicio || aguardandoTeclas || falhouPorErro || timerProx !== null) return;
     const et = etapas[idxEtapa];
     const alvo = seqAlvo[idxLetra];
     if (!et || !alvo) return;
