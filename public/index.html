@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/styles.css?v=neon4" />
+    <link rel="stylesheet" href="css/styles.css?v=neon6" />
   </head>
   <body>
     <div id="tela-inicio" class="tela-menu tela-inicio">
@@ -841,6 +841,9 @@
           <button type="button" class="campanha-hub-tab" role="tab" aria-selected="false" data-preview-tab="carreiras">
             Carreiras &amp; Demissão
           </button>
+          <button type="button" class="campanha-hub-tab" role="tab" aria-selected="false" data-preview-tab="twists">
+            Desvios Malucos
+          </button>
         </div>
         <div id="preview-sandbox-body" class="preview-sandbox-body"></div>
       </div>
@@ -960,6 +963,53 @@
       </div>
     </div>
 
-    <script type="module" src="js/main.js?v=neon5"></script>
+    <div id="tela-plot-twist" class="tela-menu tela-plot-twist" hidden>
+      <div class="tela-menu-inner tela-carreiras-inner">
+        <div id="twist-jogo-view" class="carreira-view">
+          <div class="carreira-jogo-hud">
+            <div class="carreira-jogo-marca">
+              <span id="twist-icone" class="carreira-jogo-icone"></span>
+              <div>
+                <strong id="twist-titulo"></strong>
+                <small id="twist-subtitulo"></small>
+              </div>
+            </div>
+            <div id="twist-metricas" class="carreira-jogo-metricas"></div>
+          </div>
+
+          <div class="carreira-jogo-palco">
+            <div id="twist-prompt-icone" class="carreira-prompt-icone"></div>
+            <h3 id="twist-prompt-titulo" class="carreira-prompt-titulo"></h3>
+            <p id="twist-prompt-desc" class="twist-prompt-desc"></p>
+            <div id="twist-keycaps" class="carreira-keycaps" aria-live="assertive"></div>
+            <p id="twist-prompt-feedback" class="carreira-prompt-feedback"></p>
+            <div class="qte-barra-wrap" aria-hidden="true">
+              <div id="twist-barra" class="qte-barra"></div>
+            </div>
+          </div>
+
+          <div id="twist-teclado-virtual" class="qte-teclado-virtual" role="group" aria-label="Teclado QWERTY na tela" hidden></div>
+
+          <div class="carreira-jogo-rodape">
+            <button type="button" id="btn-twist-toggle-teclado" class="qte-toggle-teclado">Teclado na tela</button>
+            <button type="button" id="btn-twist-sair" class="btn sec">Voltar ao menu</button>
+          </div>
+        </div>
+
+        <div id="twist-resumo-view" class="carreira-view" hidden>
+          <div id="twist-resumo-icone" class="carreira-prompt-icone"></div>
+          <h2 id="twist-resumo-titulo" class="tela-menu-titulo"></h2>
+          <p id="twist-resumo-texto" class="tela-menu-sub"></p>
+          <div id="twist-resumo-stats" class="carreira-resumo-stats"></div>
+          <div id="twist-resumo-log" class="carreira-resumo-tarefas"></div>
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-twist-jogar-novamente" class="btn pri">Jogar novamente</button>
+            <button type="button" id="btn-twist-voltar-menu" class="btn sec">Voltar ao menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="js/main.js?v=neon6"></script>
   </body>
 </html>

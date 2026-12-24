@@ -176,6 +176,12 @@ import {
   gerarVagasSelecoesEmCrise,
   sortearLetraCarreira,
 } from "./careers.js?v=neon2";
+import {
+  montarSelecaoDaTerra,
+  gerarLancesCopaViaLactea,
+  gerarDiasIlhaDeserta,
+  sortearLetraTwist,
+} from "./plot-twists.js?v=neon6";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
@@ -5036,6 +5042,11 @@ function esconderTodasTelasMenu() {
     tc.setAttribute("hidden", "");
     tc.style.display = "none";
   }
+  const tw = document.getElementById("tela-plot-twist");
+  if (tw) {
+    tw.setAttribute("hidden", "");
+    tw.style.display = "none";
+  }
   if (els.telaInicio) {
     els.telaInicio.setAttribute("hidden", "");
     els.telaInicio.style.display = "none";
@@ -8939,10 +8950,55 @@ atualizarBtnCentroRodada();
     previewBody.append(banner, grid);
   }
 
+  function renderPreviewTwists() {
+    if (!previewBody) return;
+    previewBody.replaceChildren();
+    const grid = document.createElement("div");
+    grid.className = "preview-carreiras-grid";
+
+    const boxSpace = document.createElement("div");
+    boxSpace.className = "preview-carreira-box preview-twist-card--space";
+    boxSpace.innerHTML = `
+      <h3>🛸 Copa da Via Láctea (Space Jam)</h3>
+      <p>Uma armada alienígena desafia a Seleção da Terra num estádio orbital em gravidade zero! 6 lances cósmicos pelo destino do planeta.</p>`;
+    const btnSpace = document.createElement("button");
+    btnSpace.type = "button";
+    btnSpace.className = "btn pri";
+    btnSpace.textContent = "Jogar Copa da Via Láctea";
+    btnSpace.addEventListener("click", () => {
+      if (previewOv) previewOv.hidden = true;
+      if (typeof window.__qwertyFootballIniciarPlotTwist === "function") {
+        window.__qwertyFootballIniciarPlotTwist("space");
+      }
+    });
+    boxSpace.appendChild(btnSpace);
+
+    const boxIsland = document.createElement("div");
+    boxIsland.className = "preview-carreira-box preview-twist-card--island";
+    boxIsland.innerHTML = `
+      <h3>🏝️ Perdidos no Pacífico (Ilha Deserta)</h3>
+      <p>O avião da seleção caiu indo jogar contra o Tahiti! Sobreviva 6 dias gerenciando Comida, Abrigo e Moral até construir uma jangada.</p>`;
+    const btnIsland = document.createElement("button");
+    btnIsland.type = "button";
+    btnIsland.className = "btn pri";
+    btnIsland.textContent = "Jogar Perdidos no Pacífico";
+    btnIsland.addEventListener("click", () => {
+      if (previewOv) previewOv.hidden = true;
+      if (typeof window.__qwertyFootballIniciarPlotTwist === "function") {
+        window.__qwertyFootballIniciarPlotTwist("island");
+      }
+    });
+    boxIsland.appendChild(btnIsland);
+
+    grid.append(boxSpace, boxIsland);
+    previewBody.appendChild(grid);
+  }
+
   function renderPreviewTabAtual() {
     sincronizarPreviewTabs();
     if (previewTabAtiva === "eventos") renderPreviewEventos();
     else if (previewTabAtiva === "carreiras") renderPreviewCarreiras();
+    else if (previewTabAtiva === "twists") renderPreviewTwists();
     else renderPreviewArbitros();
   }
 
@@ -9697,4 +9753,451 @@ atualizarBtnCentroRodada();
 
   window.__qwertyFootballAbrirTelaCarreiras = abrirTelaCarreiras;
   window.__qwertyFootballIniciarCarreiraAlt = iniciarTurnoCarreira;
+})();
+
+/* ==========================================================================
+   Desvios Malucos (Plot Twists): Copa da Via Láctea & Perdidos no Pacífico
+   ========================================================================== */
+
+(function wirePlotTwists() {
+  const tela = document.getElementById("tela-plot-twist");
+  const jogoView = document.getElementById("twist-jogo-view");
+  const resumoView = document.getElementById("twist-resumo-view");
+  const iconeEl = document.getElementById("twist-icone");
+  const tituloEl = document.getElementById("twist-titulo");
+  const subEl = document.getElementById("twist-subtitulo");
+  const metricasEl = document.getElementById("twist-metricas");
+  const promptIco = document.getElementById("twist-prompt-icone");
+  const promptTit = document.getElementById("twist-prompt-titulo");
+  const promptDesc = document.getElementById("twist-prompt-desc");
+  const keycapsWrap = document.getElementById("twist-keycaps");
+  const promptFb = document.getElementById("twist-prompt-feedback");
+  const barra = document.getElementById("twist-barra");
+  const tecladoWrap = document.getElementById("twist-teclado-virtual");
+  const btnToggleTec = document.getElementById("btn-twist-toggle-teclado");
+  const btnSair = document.getElementById("btn-twist-sair");
+
+  const resumoIco = document.getElementById("twist-resumo-icone");
+  const resumoTit = document.getElementById("twist-resumo-titulo");
+  const resumoTxt = document.getElementById("twist-resumo-texto");
+  const resumoStats = document.getElementById("twist-resumo-stats");
+  const resumoLog = document.getElementById("twist-resumo-log");
+  const btnNovamente = document.getElementById("btn-twist-jogar-novamente");
+  const btnVoltarMenu = document.getElementById("btn-twist-voltar-menu");
+
+  if (!tela) return;
+
+  /** @type {'space' | 'island' | null} */
+  let modo = null;
+  let ativo = false;
+  let aguardandoInicio = false;
+  let falhouPorErro = false;
+  let idxEtapa = -1;
+  /** @type {any[]} */
+  let etapas = [];
+  /** @type {string[]} */
+  let seqAlvo = [];
+  let idxLetra = 0;
+  /** @type {{ icone: string, titulo: string, ok: boolean, resumo: string }[]} */
+  let historico = [];
+
+  // Estado Space
+  let golsTerra = 0;
+  let golsAlien = 0;
+
+  // Estado Island
+  let comida = 55;
+  let abrigo = 55;
+  let moral = 60;
+
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let timerEtapa = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let timerProx = null;
+  let tecMontado = false;
+  let tecForcado = null;
+
+  function limparTimers() {
+    if (timerEtapa !== null) {
+      clearTimeout(timerEtapa);
+      timerEtapa = null;
+    }
+    if (timerProx !== null) {
+      clearTimeout(timerProx);
+      timerProx = null;
+    }
+  }
+
+  function tecVisivel() {
+    if (tecForcado !== null) return tecForcado;
+    return deveMostrarTecladoVirtualQte();
+  }
+
+  function sincronizarTeclado() {
+    const v = tecVisivel();
+    if (tecladoWrap) tecladoWrap.hidden = !v;
+    if (btnToggleTec) btnToggleTec.textContent = v ? "Ocultar teclado" : "Teclado na tela";
+  }
+
+  function montarTecladoSeNecessario() {
+    if (tecMontado || !tecladoWrap) return;
+    tecMontado = true;
+    tecladoWrap.replaceChildren();
+    for (const rowStr of ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]) {
+      const row = document.createElement("div");
+      row.className = "qte-teclado-row";
+      for (const ch of rowStr) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "qte-key";
+        b.textContent = ch;
+        b.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          processarTeclaTwist(ch);
+        });
+        row.appendChild(b);
+      }
+      tecladoWrap.appendChild(row);
+    }
+  }
+
+  function atualizarHud() {
+    if (!metricasEl) return;
+    if (modo === "space") {
+      const min = idxEtapa >= 0 && etapas[idxEtapa] ? `${etapas[idxEtapa].minuto}′` : "0′";
+      metricasEl.innerHTML = `<span>🌍 ${golsTerra} × ${golsAlien} 👽</span><span>⏱️ ${min}</span><span>0.3G</span>`;
+    } else {
+      const dia = Math.max(0, Math.min(etapas.length, idxEtapa + 1));
+      metricasEl.innerHTML = `<span>📅 Dia ${dia}/${etapas.length}</span><span>🍖 ${comida}</span><span>⛺ ${abrigo}</span><span>🧠 ${moral}</span>`;
+    }
+  }
+
+  function animarBarra(ms) {
+    if (!barra) return;
+    barra.style.transition = "none";
+    barra.style.transform = "scaleX(1)";
+    barra.classList.remove("qte-barra--acerto", "qte-barra--falha");
+    void barra.offsetWidth;
+    barra.style.transition = `transform ${ms}ms linear`;
+    barra.style.transform = "scaleX(0)";
+  }
+
+  function renderKeycaps(erroIdx = -1) {
+    if (!keycapsWrap) return;
+    keycapsWrap.replaceChildren();
+    seqAlvo.forEach((ch, i) => {
+      const sp = document.createElement("span");
+      sp.className = "carreira-keycap";
+      if (i < idxLetra) sp.classList.add("carreira-keycap--feita");
+      else if (i === erroIdx) sp.classList.add("carreira-keycap--erro");
+      else if (i === idxLetra) sp.classList.add("carreira-keycap--ativa");
+      sp.textContent = ch;
+      keycapsWrap.appendChild(sp);
+    });
+  }
+
+  function finalizarTwist() {
+    limparTimers();
+    ativo = false;
+    window.removeEventListener("keydown", onKeydownTwist, true);
+    if (jogoView) jogoView.hidden = true;
+    if (resumoView) resumoView.hidden = false;
+
+    const acertos = historico.filter((h) => h.ok).length;
+
+    if (modo === "space") {
+      const venceu = golsTerra > golsAlien;
+      const empatou = golsTerra === golsAlien;
+      if (resumoIco) resumoIco.textContent = venceu ? "🏆" : empatou ? "🌌" : "🛸";
+      if (resumoTit) {
+        resumoTit.textContent = venceu
+          ? "A Terra Está Salva!"
+          : empatou
+            ? "Empate Cósmico — Revanche Marcada!"
+            : "A Terra Virou Estacionamento Espacial!";
+      }
+      if (resumoTxt) {
+        resumoTxt.textContent = venceu
+          ? `A Seleção da Terra derrotou Xylos-9 por ${golsTerra} × ${golsAlien}! A FIFA acaba de inaugurar o Troféu Intergaláctico.`
+          : empatou
+            ? `Placar final ${golsTerra} × ${golsAlien} em gravidade zero. Os alienígenas concordaram em voltar na próxima Copa.`
+            : `Xylos-9 venceu por ${golsAlien} × ${golsTerra}. Mas o capitão alienígena aceitou dar revanche!`;
+      }
+      if (resumoStats) {
+        resumoStats.innerHTML = `
+          <div><span>Placar Final</span><strong>🌍 ${golsTerra} × ${golsAlien} 👽</strong></div>
+          <div><span>Lances Vencidos</span><strong>${acertos} / ${etapas.length}</strong></div>`;
+      }
+    } else {
+      const sobreviveu = comida > 0 && abrigo > 0 && moral > 0;
+      if (resumoIco) resumoIco.textContent = sobreviveu ? "🛶" : "🥥";
+      if (resumoTit) {
+        resumoTit.textContent = sobreviveu
+          ? "Resgatados no Pacífico!"
+          : "Resgatados por Um Pesqueiro!";
+      }
+      if (resumoTxt) {
+        resumoTxt.textContent = sobreviveu
+          ? "Após 6 dias de sobrevivência selvagem, a seleção volta 6 meses atrasada para as Eliminatórias — mais casca-grossa do que nunca!"
+          : "Os recursos acabaram na reta final, mas um barco pesqueiro encontrou a seleção acenando com os coletes de treino!";
+      }
+      if (resumoStats) {
+        resumoStats.innerHTML = `
+          <div><span>🍖 Comida</span><strong>${comida}</strong></div>
+          <div><span>⛺ Abrigo</span><strong>${abrigo}</strong></div>
+          <div><span>🧠 Moral</span><strong>${moral}</strong></div>
+          <div><span>Dias Vencidos</span><strong>${acertos} / ${etapas.length}</strong></div>`;
+      }
+    }
+
+    if (resumoLog) {
+      resumoLog.replaceChildren();
+      const tit = document.createElement("p");
+      tit.className = "carreira-secao-titulo";
+      tit.textContent = modo === "space" ? "📋 Lances da Copa da Via Láctea" : "📋 Diário da Ilha";
+      const ul = document.createElement("ul");
+      ul.className = "carreira-tarefas-log";
+      for (const h of historico) {
+        const li = document.createElement("li");
+        li.className = h.ok ? "carreira-tarefa-ok" : "carreira-tarefa-falha";
+        li.innerHTML = `
+          <span class="carreira-tarefa-status">${h.ok ? "✓" : "✗"}</span>
+          <span class="carreira-tarefa-ico">${h.icone}</span>
+          <span class="carreira-tarefa-txt">${escapeHtml(h.titulo)}</span>
+          <span class="carreira-tarefa-res">${escapeHtml(h.resumo)}</span>`;
+        ul.appendChild(li);
+      }
+      resumoLog.append(tit, ul);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function aplicarResultadoEtapa(ok, motivoFalha) {
+    const et = etapas[idxEtapa];
+    if (!et) return;
+    if (modo === "space") {
+      if (ok) {
+        if (et.tipo === "ataque") golsTerra++;
+        historico.push({
+          icone: et.icone,
+          titulo: et.titulo,
+          ok: true,
+          resumo: et.tipo === "ataque" ? "GOL 🌍" : "Defesa ✓",
+        });
+      } else {
+        if (et.tipo === "defesa") golsAlien++;
+        historico.push({
+          icone: et.icone,
+          titulo: et.titulo,
+          ok: false,
+          resumo: et.tipo === "defesa" ? "Gol 👽" : motivoFalha,
+        });
+      }
+    } else {
+      const d = ok ? et.okDelta : et.falhaDelta;
+      comida = Math.max(0, Math.min(100, comida + (d.comida ?? 0)));
+      abrigo = Math.max(0, Math.min(100, abrigo + (d.abrigo ?? 0)));
+      moral = Math.max(0, Math.min(100, moral + (d.moral ?? 0)));
+      historico.push({
+        icone: et.icone,
+        titulo: `Dia ${et.dia}: ${et.titulo}`,
+        ok,
+        resumo: ok ? "Sobreviveu ✓" : motivoFalha,
+      });
+    }
+    atualizarHud();
+  }
+
+  function proximaEtapa() {
+    limparTimers();
+    idxEtapa++;
+    if (idxEtapa >= etapas.length) {
+      finalizarTwist();
+      return;
+    }
+    const et = etapas[idxEtapa];
+    idxLetra = 0;
+    falhouPorErro = false;
+    seqAlvo = Array.from({ length: et.letras }, () => sortearLetraTwist());
+    atualizarHud();
+
+    if (promptIco) promptIco.textContent = et.icone;
+    if (promptTit) {
+      promptTit.textContent =
+        modo === "space" ? `${et.minuto}′ — ${et.titulo}` : `Dia ${et.dia} — ${et.titulo}`;
+    }
+    if (promptDesc) promptDesc.textContent = et.descricao;
+    if (promptFb) promptFb.textContent = "Digite a sequência antes do tempo acabar!";
+    renderKeycaps();
+
+    const multDif = multiplicadorTempoQtePorDificuldade();
+    const multTouch = isDispositivoTouch() && tecVisivel() ? 1.25 : 1;
+    const tempoMs = Math.round(et.tempoBaseMs * multDif * multTouch);
+    animarBarra(tempoMs);
+
+    timerEtapa = setTimeout(() => {
+      if (!ativo) return;
+      if (falhouPorErro) {
+        proximaEtapa();
+        return;
+      }
+      aplicarResultadoEtapa(false, "Tempo esgotado");
+      if (promptFb) promptFb.textContent = et.msgFalha;
+      barra?.classList.add("qte-barra--falha");
+      renderKeycaps(idxLetra);
+      timerProx = setTimeout(proximaEtapa, 950);
+    }, tempoMs);
+  }
+
+  function processarTeclaTwist(chUpper) {
+    if (!ativo || aguardandoInicio || falhouPorErro || timerProx !== null) return;
+    const et = etapas[idxEtapa];
+    const alvo = seqAlvo[idxLetra];
+    if (!et || !alvo) return;
+    if (chUpper === alvo) {
+      idxLetra++;
+      renderKeycaps();
+      if (idxLetra >= seqAlvo.length) {
+        limparTimers();
+        aplicarResultadoEtapa(true, "");
+        barra?.classList.add("qte-barra--acerto");
+        if (promptFb) promptFb.textContent = et.msgAcerto;
+        timerProx = setTimeout(proximaEtapa, 850);
+      }
+    } else {
+      falhouPorErro = true;
+      aplicarResultadoEtapa(false, `Errou (${chUpper})`);
+      barra?.classList.add("qte-barra--falha");
+      renderKeycaps(idxLetra);
+      if (promptFb) promptFb.textContent = `${et.msgFalha} — aguardando próximo…`;
+    }
+  }
+
+  function comecarAposPreparo() {
+    if (!aguardandoInicio || !ativo) return;
+    aguardandoInicio = false;
+    proximaEtapa();
+  }
+
+  function onKeydownTwist(e) {
+    if (!ativo || timerProx !== null) return;
+    if (e.repeat) return;
+    if (aguardandoInicio) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        comecarAposPreparo();
+      }
+      return;
+    }
+    if (e.key.length !== 1) return;
+    const up = e.key.toUpperCase();
+    if (up < "A" || up > "Z") return;
+    e.preventDefault();
+    e.stopPropagation();
+    processarTeclaTwist(up);
+  }
+
+  function iniciarPlotTwist(qual) {
+    limparTimers();
+    esconderTodasTelasMenu();
+    if (els.jogoRoot) {
+      els.jogoRoot.setAttribute("hidden", "");
+      els.jogoRoot.style.display = "none";
+    }
+    tela.removeAttribute("hidden");
+    tela.style.removeProperty("display");
+    tela.classList.remove("twist-theme-space", "twist-theme-island");
+    tela.classList.add(qual === "space" ? "twist-theme-space" : "twist-theme-island");
+
+    modo = qual;
+    ativo = true;
+    aguardandoInicio = true;
+    falhouPorErro = false;
+    idxEtapa = -1;
+    historico = [];
+    golsTerra = 0;
+    golsAlien = 0;
+    comida = 55;
+    abrigo = 55;
+    moral = 60;
+
+    if (jogoView) jogoView.hidden = false;
+    if (resumoView) resumoView.hidden = true;
+    montarTecladoSeNecessario();
+    sincronizarTeclado();
+
+    if (qual === "space") {
+      const craques = montarSelecaoDaTerra();
+      etapas = gerarLancesCopaViaLactea(craques);
+      if (iconeEl) iconeEl.textContent = "🛸";
+      if (tituloEl) tituloEl.textContent = "Copa da Via Láctea";
+      if (subEl) subEl.textContent = "Seleção da Terra × Armada Xylos-9";
+      if (promptIco) promptIco.textContent = "🛸";
+      if (promptTit) promptTit.textContent = "A Terra foi desafiada!";
+      if (promptDesc) {
+        const nomes = craques.slice(0, 4).map((c) => `${c.nome} (${c.pais})`).join(", ");
+        promptDesc.textContent = `Uma armada alienígena paira sobre o estádio. Se perdermos, o planeta vira estacionamento orbital! Destaques da Seleção da Terra: ${nomes}.`;
+      }
+    } else {
+      const nomesElenco =
+        campanhaEstadoMemoria?.jogadores?.slice(0, 6).map((j) => j.nome) ??
+        SELECOES.find((s) => s.id === "bra")?.titulares.slice(0, 6).map((j) => j.nome) ??
+        [];
+      etapas = gerarDiasIlhaDeserta(nomesElenco);
+      if (iconeEl) iconeEl.textContent = "🏝️";
+      if (tituloEl) tituloEl.textContent = "Perdidos no Pacífico";
+      if (subEl) subEl.textContent = "Sobrevivência na Ilha Deserta · 6 dias";
+      if (promptIco) promptIco.textContent = "✈️";
+      if (promptTit) promptTit.textContent = "Pouso de emergência na ilha!";
+      if (promptDesc) {
+        promptDesc.textContent =
+          "Indo jogar um amistoso contra o Tahiti, a turbulência derrubou o avião da seleção numa ilha deserta. Sobreviva 6 dias até construir a jangada!";
+      }
+    }
+
+    atualizarHud();
+    if (promptFb) promptFb.textContent = "Prepare os dedos antes de começar!";
+    if (barra) {
+      barra.style.transition = "none";
+      barra.style.transform = "scaleX(1)";
+      barra.classList.remove("qte-barra--acerto", "qte-barra--falha");
+    }
+    if (keycapsWrap) {
+      keycapsWrap.replaceChildren();
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn pri btn-carreira-comecar";
+      btn.textContent = qual === "space" ? "Entrar em órbita!" : "Começar Dia 1";
+      btn.addEventListener("click", comecarAposPreparo);
+      keycapsWrap.appendChild(btn);
+    }
+
+    window.addEventListener("keydown", onKeydownTwist, true);
+    window.scrollTo(0, 0);
+  }
+
+  function sairParaMenu() {
+    limparTimers();
+    ativo = false;
+    window.removeEventListener("keydown", onKeydownTwist, true);
+    tela.setAttribute("hidden", "");
+    tela.style.display = "none";
+    if (els.telaInicio) {
+      els.telaInicio.removeAttribute("hidden");
+      els.telaInicio.style.removeProperty("display");
+    }
+    window.scrollTo(0, 0);
+  }
+
+  btnToggleTec?.addEventListener("click", () => {
+    tecForcado = !tecVisivel();
+    sincronizarTeclado();
+  });
+  btnSair?.addEventListener("click", sairParaMenu);
+  btnVoltarMenu?.addEventListener("click", sairParaMenu);
+  btnNovamente?.addEventListener("click", () => {
+    if (modo) iniciarPlotTwist(modo);
+  });
+
+  window.__qwertyFootballIniciarPlotTwist = iniciarPlotTwist;
 })();
