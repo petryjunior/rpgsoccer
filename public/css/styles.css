@@ -710,7 +710,12 @@ body {
   left: 0;
   right: 0;
   height: var(--duelo-faixa-limpa);
-  background: transparent;
+  background: linear-gradient(
+    to bottom,
+    rgba(8, 12, 16, 0.25) 0%,
+    rgba(8, 12, 16, 0.62) 85%,
+    rgba(8, 12, 16, 0.8) 100%
+  );
   pointer-events: auto;
   z-index: 0;
 }
@@ -721,7 +726,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(8, 12, 16, 0.8);
   pointer-events: auto;
   z-index: 0;
 }
@@ -733,6 +738,16 @@ body {
   pointer-events: auto;
   max-height: calc(100dvh - var(--duelo-faixa-limpa) - 0.85rem);
   overflow-y: auto;
+}
+
+.modal-duelo .fase-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.modal-duelo .fase-modal[hidden] {
+  display: none;
 }
 
 /*
@@ -1262,6 +1277,11 @@ body {
   justify-content: center;
   padding: 1.5rem 1rem;
   background: var(--bg);
+}
+
+.tela-menu.tela-campanha {
+  align-items: flex-start;
+  padding-top: clamp(1.25rem, 4vh, 2.5rem);
 }
 
 .tela-menu-inner,
@@ -2639,6 +2659,87 @@ body {
   margin-top: 0.35rem;
 }
 
+.campanha-hub-ranking-conteudo {
+  margin-top: 0.35rem;
+  max-height: min(68vh, 28rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: rgba(14, 20, 25, 0.55);
+  padding: 0 0 0.25rem;
+}
+
+.campanha-hub-ranking-intro {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  line-height: 1.45;
+  font-size: 0.86rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+}
+
+.campanha-hub-ranking-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.9rem;
+}
+
+.campanha-hub-ranking-tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #17212b;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.campanha-hub-ranking-tabela th:first-child,
+.campanha-hub-ranking-tabela td:first-child {
+  width: 3rem;
+  text-align: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.campanha-hub-ranking-tabela th:nth-child(2),
+.campanha-hub-ranking-tabela td:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.campanha-hub-ranking-tabela th,
+.campanha-hub-ranking-tabela td {
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.campanha-hub-ranking-tabela tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.campanha-hub-ranking-tabela th:last-child,
+.campanha-hub-ranking-tabela td:last-child {
+  width: 4.8rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.campanha-hub-ranking-linha-humano {
+  background: rgba(45, 157, 108, 0.2) !important;
+  font-weight: 700;
+}
+
+.campanha-hub-ranking-linha-humano td:first-child {
+  color: #8ee6be;
+}
+
 /* Não usar só `display: flex` aqui: sobrescreve `[hidden]` e o modal fica sempre visível na tela Campanha. */
 .campanha-sim-overlay {
   position: fixed;
@@ -3130,3 +3231,171 @@ body {
   flex-shrink: 0;
 }
 
+
+/* ==========================================================================
+   Phase 1: Dark scrollbars, QTE countdown bar & on-screen QWERTY keyboard
+   ========================================================================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #344458 rgba(14, 20, 25, 0.45);
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: rgba(14, 20, 25, 0.45);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #344458;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #485e78;
+  background-clip: padding-box;
+}
+
+.config-hint {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.85em;
+}
+
+.qte-barra-wrap {
+  width: 100%;
+  height: 6px;
+  margin-top: 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.qte-barra {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2d9d6c, #e5c158);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+.qte-barra.qte-barra--acerto {
+  background: #35c47f;
+}
+
+.qte-barra.qte-barra--falha {
+  background: #e05a5a;
+}
+
+.qte-teclado-virtual {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0.55rem auto 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.qte-teclado-virtual[hidden] {
+  display: none;
+}
+
+.qte-teclado-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.24rem;
+}
+
+.qte-key {
+  flex: 1 1 0;
+  max-width: 2.55rem;
+  min-width: 0;
+  height: 2.65rem;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, #24303e 0%, #19222d 100%);
+  color: var(--texto);
+  font-family: var(--font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 0.05s ease, background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.qte-key:active {
+  transform: translateY(1px);
+  background: #304155;
+}
+
+.qte-teclado--bloqueado .qte-key {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.qte-key.qte-key--acerto {
+  background: #238656 !important;
+  border-color: #6ee7b7 !important;
+  color: #fff !important;
+}
+
+.qte-key.qte-key--erro {
+  background: #b83b3b !important;
+  border-color: #fca5a5 !important;
+  color: #fff !important;
+}
+
+.qte-key.qte-key--alvo {
+  background: rgba(201, 162, 39, 0.35) !important;
+  border-color: #f3d26b !important;
+  color: #fff7d6 !important;
+}
+
+.qte-rodape-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.qte-toggle-teclado {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.qte-toggle-teclado:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--texto);
+}
+
+@media (max-width: 480px) {
+  .qte-key {
+    height: 2.85rem;
+    font-size: 0.92rem;
+    border-radius: 6px;
+  }
+
+  .qte-teclado-row {
+    gap: 0.18rem;
+  }
+}

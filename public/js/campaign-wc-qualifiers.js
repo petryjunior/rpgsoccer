@@ -18,6 +18,10 @@ import {
   ordenarGrupoFifa,
   simularPlacar,
 } from "./world-cup.js";
+import {
+  garantirCampanhaFifaRankingNoEstado,
+  aplicarRankingFifaAposPartidaCampanha,
+} from "./campaign-fifa-ranking.js";
 
 /** Ano da primeira Copa do Mundo jogável no modo campanha (ciclos repetem a cada 4 anos). */
 export const ANO_COPA_MUNDO_CAMPANHA = 2030;
@@ -413,7 +417,8 @@ export function textoRegrasEliminatoriasCopaCampanha(T, estado) {
 }
 
 /**
- * Simula jogos de grupo em aberto na confederação do jogador e atualiza ranking.
+ * Agrega pontos anuais do ciclo WCQ (`wcqPontosAcumulados`) e simula apenas o cenário especial OFC (final).
+ * O ranking FIFA das zonas modelo completo atualiza também em `campaign-tournament` e em `aplicarRankingFifaConfrontosVirtuaisWcqOutrasZonas`.
  * @param {import('./campaign-storage.js').CampanhaEstadoPersistido} estado
  * @param {() => number} rng
  */
@@ -435,6 +440,22 @@ function simularResultadoDireto(h, a, rng) {
   return rng() < 0.5 ? { gh: 1, ga: 0 } : { gh: 0, ga: 1 };
 }
 
+/**
+ * @param {import('./campaign-storage.js').CampanhaEstadoPersistido} estado
+ * @param {string} homeId
+ * @param {string} awayId
+ * @param {number} gh
+ * @param {number} ga
+ */
+function rankearPartidaEliminatoriasCopa(estado, homeId, awayId, gh, ga) {
+  garantirCampanhaFifaRankingNoEstado(estado, null);
+  aplicarRankingFifaAposPartidaCampanha(estado, homeId, awayId, gh, ga, {
+    tipo: "eliminatorias_copa",
+    continentalKo: true,
+    campoNeutro: true,
+  });
+}
+
 export function agregarPontosEliminatoriasDoAno(estado, rng) {
   const T = estado.eliminatoriasCopa;
   if (!T) return;
@@ -448,11 +469,13 @@ export function agregarPontosEliminatoriasDoAno(estado, rng) {
         const { gh, ga } = simularResultadoDireto(j1.home, j1.away, rng);
         j1.gh = gh;
         j1.ga = ga;
+        rankearPartidaEliminatoriasCopa(estado, j1.home, j1.away, j1.gh, j1.ga);
       }
       if (j2.gh < 0) {
         const { gh, ga } = simularResultadoDireto(j2.home, j2.away, rng);
         j2.gh = gh;
         j2.ga = ga;
+        rankearPartidaEliminatoriasCopa(estado, j2.home, j2.away, j2.gh, j2.ga);
       }
       const win = vencedorConfrontoIdaVoltaEliminatorias(j1, j2, rng);
       const lose = win === j1.home ? j1.away : j1.home;
@@ -465,6 +488,7 @@ export function agregarPontosEliminatoriasDoAno(estado, rng) {
       const { gh, ga } = simularResultadoDireto(j.home, j.away, rng);
       j.gh = gh;
       j.ga = ga;
+      rankearPartidaEliminatoriasCopa(estado, j.home, j.away, j.gh, j.ga);
     }
     const win = j.gh > j.ga ? j.home : j.away;
     const lose = j.gh > j.ga ? j.away : j.home;
@@ -520,6 +544,66 @@ function simularAcumuloOutrasConfederacoes(estado, exceto, idsTodos, rng) {
 }
 
 /**
+ * Enfrentamentos simbólicos por zona WCQ nas confederações onde o jogador não disputa Eliminações detalhadas no save.
+ * Aproxima a evolução do ranking sem refazer todas as rodadas modelo (compatível com custo atual do jogo).
+ *
+ * @param {import('./campaign-storage.js').CampanhaEstadoPersistido} estado
+ * @param {string[]} idsTodos
+ * @param {() => number} rng
+ */
+export function aplicarRankingFifaConfrontosVirtuaisWcqOutrasZonas(estado, idsTodos, rng) {
+  garantirCampanhaFifaRankingNoEstado(estado, null);
+  const { key: exceto } = dadosTorneioContinental(estado.selecaoId);
+  const por = selecoesPorConfederacao(idsTodos);
+
+  /** Jogos “virtuais” por ano-confederação (~proporção ao tamanho da zona). */
+  const metaPorCk = /** @type {Record<import('./campaign-confederation.js').ConfedKey, number>} */ ({
+    UEFA: 96,
+    CAF: 70,
+    AFC: 62,
+    CONCACAF: 52,
+    CONMEBOL: 36,
+    OFC: 12,
+  });
+
+  /** @returns {[number, number]} */
+  function doisIndicesDistinct(n, r) {
+    if (n < 2) return [0, 0];
+    let i = Math.floor(r() * n);
+    let k = Math.floor(r() * n);
+    let g = 0;
+    while (k === i && g++ < 400) k = Math.floor(r() * n);
+    if (k === i) k = (i + 1) % n;
+    return [i, k];
+  }
+
+  for (const ck of /** @type {const} */ ([
+    "UEFA",
+    "CONMEBOL",
+    "CONCACAF",
+    "CAF",
+    "AFC",
+    "OFC",
+  ])) {
+    if (ck === exceto) continue;
+    const arr = [...por[ck]];
+    const nSel = arr.length;
+    if (nSel < 2) continue;
+    const metaBase = metaPorCk[ck] ?? Math.round(nSel * 1.5);
+    const meta = Math.min(120, Math.max(4, Math.min(metaBase, Math.round(nSel * 2.2))));
+
+    for (let t = 0; t < meta; t++) {
+      const [ia, ik] = doisIndicesDistinct(nSel, rng);
+      const h = arr[ia];
+      const a = arr[ik];
+      if (!h || !a || h === a) continue;
+      const { gh, ga } = simularResultadoDireto(h, a, rng);
+      rankearPartidaEliminatoriasCopa(estado, h, a, gh, ga);
+    }
+  }
+}
+
+/**
  * Deve ser chamado no fim de cada ano de eliminatórias, depois de `agregarPontosEliminatoriasDoAno`.
  * @param {import('./campaign-storage.js').CampanhaEstadoPersistido} estado
  * @param {string[]} idsTodos
@@ -528,6 +612,7 @@ function simularAcumuloOutrasConfederacoes(estado, exceto, idsTodos, rng) {
 export function agregarSimulacaoOutrasConfederacoesWcq(estado, idsTodos, rng) {
   const { key } = dadosTorneioContinental(estado.selecaoId);
   simularAcumuloOutrasConfederacoes(estado, key, idsTodos, rng);
+  aplicarRankingFifaConfrontosVirtuaisWcqOutrasZonas(estado, idsTodos, rng);
 }
 
 /**

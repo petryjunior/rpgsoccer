@@ -9,6 +9,7 @@ import { jogadoresNacionaisParaPoolCampanha } from "./national-teams.js";
 import { criarCalendarioTemporada } from "./campaign-calendar.js";
 import { criarRng } from "./world-cup.js";
 import { salvarCampanhaAtiva, carregarCampanhaAtiva, CAMPANHA_FORMAT_VERSION } from "./campaign-storage.js";
+import { criarRankingFifaInicialTodos } from "./campaign-fifa-ranking.js";
 import { snapshotReferenciasTemporadaCampanha } from "./campaign-progress.js";
 import { escalaçãoInicialDeConvocados23, podeMontarEscalaçãoCompleta23 } from "./squad.js";
 
@@ -153,6 +154,7 @@ export function criarEstadoCampanhaNovo(selecaoId, todosIdsSelecoes) {
     campanhaJogosSuspensao: {},
     campanhaAmarelosAcumulado: {},
     campanhaSuspensaoRelatorioFim: [],
+    campanhaFifaRanking: criarRankingFifaInicialTodos(),
   };
   const { eventos, torneioContinental, eliminatoriasCopa } = criarCalendarioTemporada(
     selecaoId,

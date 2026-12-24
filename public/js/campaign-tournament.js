@@ -20,10 +20,48 @@ import {
   textoMesAno,
 } from "./campaign-dates.js";
 import { ordenarEventosCalendarioCampanhaNoAno } from "./campaign-calendar-order.js";
-
+import { aplicarRankingFifaAposPartidaCampanha } from "./campaign-fifa-ranking.js";
 /**
  * @typedef {import('./world-cup.js').ResultadoPartida} ResultadoPartida
  */
+
+/**
+ * @typedef {{
+ *   estado: import('./campaign-storage.js').CampanhaEstadoPersistido,
+ *   tipoEv: import('./campaign-calendar.js').TipoEventoCampanha,
+ * }} ContextoRankeamentoFifaCampanha
+ */
+
+/**
+ * Ranking FIFA só para decisões já gravadas nos placares (`gh`/`ga` válidos).
+ * @param {ContextoRankeamentoFifaCampanha | null | undefined} ctx
+ * @param {string} homeId
+ * @param {string} awayId
+ * @param {number} gh
+ * @param {number} ga
+ * @param {{ continentalKo?: boolean }} opts
+ */
+function rankeamentoFifaAposDecisao(ctx, homeId, awayId, gh, ga, opts) {
+  if (!ctx?.estado) return;
+  if (ctx.tipoEv !== "torneio_continental" && ctx.tipoEv !== "eliminatorias_copa") return;
+  aplicarRankingFifaAposPartidaCampanha(ctx.estado, homeId, awayId, gh, ga, {
+    tipo: ctx.tipoEv,
+    continentalKo: Boolean(opts?.continentalKo),
+    campoNeutro: true,
+  });
+}
+
+/** @param {import('./campaign-storage.js').CampanhaEstadoPersistido} estado
+ * @param {{ eliminatoriasCopaMundial?: boolean }} T estado do torneio (continental ou WCQ zona do jogador)
+ */
+function ctxRankingPorTorneioSalvo(estado, T) {
+  return {
+    estado,
+    tipoEv: T.eliminatoriasCopaMundial
+      ? /** @type {const} */ ("eliminatorias_copa")
+      : /** @type {const} */ ("torneio_continental"),
+  };
+}
 
 /**
  * @typedef {'grupos' | 'quartas' | 'semi' | 'final' | 'fim'} FaseMataMataCampanha
@@ -558,8 +596,9 @@ function simularAteDecidir(fCasa, fFora, rng) {
  * @param {string | null} skipHome
  * @param {string | null} skipAway
  * @param {() => number} rng
+ * @param {ContextoRankeamentoFifaCampanha | null | undefined} [ctxRankeamento]
  */
-function simularRodadaGruposExcetoPar(T, rodadaIdx0, skipHome, skipAway, rng) {
+function simularRodadaGruposExcetoPar(T, rodadaIdx0, skipHome, skipAway, rng, ctxRankeamento) {
   for (const L of Object.keys(T.grupos).sort()) {
     const rodadas = T.rodadasPorGrupo[L];
     const lista = T.partidasPorGrupo[L];
@@ -570,6 +609,7 @@ function simularRodadaGruposExcetoPar(T, rodadaIdx0, skipHome, skipAway, rng) {
       if (p && p.gh >= 0) continue;
       const { gh, ga } = simularAteDecidir(forcaSelecaoId(h), forcaSelecaoId(a), rng);
       aplicarResultadoNaLista(lista, h, a, gh, ga);
+      rankeamentoFifaAposDecisao(ctxRankeamento, h, a, gh, ga, { continentalKo: false });
     }
   }
 }
@@ -647,11 +687,11 @@ export function repararFaseGruposTorneioCampanha(estado, rng) {
 
     if (!todasPartidasHumanoNoGrupoDecididas(T)) continue;
 
-    const tipoEv =
-      slot === "wcq" ? /** @type {const} */ ("eliminatorias_copa") : /** @type {const} */ ("torneio_continental");
-    if (temJogoGruposCompeticaoPendenteNoCalendario(estado, tipoEv)) continue;
-
-    simularPartidasPendentesTodosGrupos(T, rng);
+    simularPartidasPendentesTodosGrupos(
+      T,
+      rng,
+      ctxRankingPorTorneioSalvo(estado, /** @type {{ eliminatoriasCopaMundial?: boolean }} */ (T)),
+    );
     alterou = true;
     if (todasPartidasFaseGruposDecididas(T)) {
       iniciarMataMataSeAplicavel(estado, anoCal, rng, slot);
@@ -662,10 +702,11 @@ export function repararFaseGruposTorneioCampanha(estado, rng) {
 
 /**
  * Preenche placares ainda não decididos em todos os grupos (pontuação de fim de ciclo).
- * @param {TorneioContinentalEstado} T
+ * @param {import('./campaign-tournament.js').TorneioContinentalEstado} T
  * @param {() => number} rng
+ * @param {ContextoRankeamentoFifaCampanha | null | undefined} [ctxRankeamento]
  */
-export function simularPartidasPendentesTodosGrupos(T, rng) {
+export function simularPartidasPendentesTodosGrupos(T, rng, ctxRankeamento) {
   if (!T?.grupos) return;
   for (const L of Object.keys(T.grupos).sort()) {
     const lista = T.partidasPorGrupo[L];
@@ -674,6 +715,7 @@ export function simularPartidasPendentesTodosGrupos(T, rng) {
       if (p.gh >= 0) continue;
       const { gh, ga } = simularAteDecidir(forcaSelecaoId(p.home), forcaSelecaoId(p.away), rng);
       aplicarResultadoNaLista(lista, p.home, p.away, gh, ga);
+      rankeamentoFifaAposDecisao(ctxRankeamento, p.home, p.away, gh, ga, { continentalKo: false });
     }
   }
 }
@@ -870,51 +912,57 @@ function jogoEnvolveHumano(j, playerId) {
 /**
  * @param {JogoKoCampanha} j
  * @param {() => number} rng
+ * @param {ContextoRankeamentoFifaCampanha | null | undefined} [ctxRankeamento]
  */
-function simularJogoKoCpu(j, rng) {
+function simularJogoKoCpu(j, rng, ctxRankeamento) {
   const { gh, ga } = simularAteDecidir(forcaSelecaoId(j.home), forcaSelecaoId(j.away), rng);
   j.gh = gh;
   j.ga = ga;
+  rankeamentoFifaAposDecisao(ctxRankeamento, j.home, j.away, j.gh, j.ga, { continentalKo: true });
 }
 
 /**
  * @param {JogoKoCampanha[]} jogos
  * @param {string} playerId
  * @param {() => number} rng
+ * @param {ContextoRankeamentoFifaCampanha | null | undefined} [ctxRankeamento]
  */
-function simularTodosCpuNaRodada(jogos, playerId, rng) {
+function simularTodosCpuNaRodada(jogos, playerId, rng, ctxRankeamento) {
   for (const j of jogos) {
     if (j.gh >= 0) continue;
     if (jogoEnvolveHumano(j, playerId)) continue;
-    simularJogoKoCpu(j, rng);
+    simularJogoKoCpu(j, rng, ctxRankeamento);
   }
 }
 
 /**
  * @param {JogoKoCampanha[]} jogos
  * @param {() => number} rng
+ * @param {ContextoRankeamentoFifaCampanha | null | undefined} [ctxRankeamento]
  */
-function simularRodadaKoCompleta(jogos, rng) {
+function simularRodadaKoCompleta(jogos, rng, ctxRankeamento) {
   for (const j of jogos) {
-    if (j.gh < 0) simularJogoKoCpu(j, rng);
+    if (j.gh < 0) simularJogoKoCpu(j, rng, ctxRankeamento);
   }
 }
 
 /**
  * Avança o mata-mata só com CPU até haver campeão (após o jogador perder ou não se classificar).
+ * @param {import('./campaign-storage.js').CampanhaEstadoPersistido} estado
  * @param {TorneioContinentalEstado} T
  * @param {() => number} rng
  */
-function completarMataMataAposSaidaHumana(T, rng) {
+function completarMataMataAposSaidaHumana(estado, T, rng) {
   const pid = T.playerId;
+  const ctxR = ctxRankingPorTorneioSalvo(estado, /** @type {{ eliminatoriasCopaMundial?: boolean }} */ (T));
   for (let guard = 0; guard < 32; guard++) {
     if (T.fase !== "mata_mata" || !T.ko) break;
-    simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng);
+    simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng, ctxR);
     if (!todosJogosRodadaDecididos(T.ko.jogosRodada)) {
-      simularRodadaKoCompleta(T.ko.jogosRodada, rng);
+      simularRodadaKoCompleta(T.ko.jogosRodada, rng, ctxR);
     }
     if (!todosJogosRodadaDecididos(T.ko.jogosRodada)) break;
-    avancarParaProximaRodadaKo(T, rng);
+    avancarParaProximaRodadaKo(estado, T, rng);
   }
 }
 
@@ -1059,10 +1107,11 @@ function vencedoresRodadaMataMata(T, jogos, rng) {
 function montarPrimeiraRodadaKo(estado, anoCalendario, rng, slot) {
   const T = slot === "wcq" ? estado.eliminatoriasCopa : estado.torneioContinental;
   if (!T) return;
+  const rk = ctxRankingPorTorneioSalvo(estado, T);
 
   let { times, primeiraFaseKo } = qualificadosAposGrupos(T, rng);
   if (!times.includes(T.playerId)) {
-    simularPartidasPendentesTodosGrupos(T, rng);
+    simularPartidasPendentesTodosGrupos(T, rng, rk);
     ({ times, primeiraFaseKo } = qualificadosAposGrupos(T, rng));
     T.eliminado = true;
     const builtNq = construirJogosPrimeiraRodadaKo(
@@ -1083,8 +1132,8 @@ function montarPrimeiraRodadaKo(estado, anoCalendario, rng, slot) {
       idxProximoJogoHumano: 0,
       vencedoresAcumulados: [],
     };
-    simularTodosCpuNaRodada(builtNq.jogos, T.playerId, rng);
-    completarMataMataAposSaidaHumana(T, rng);
+    simularTodosCpuNaRodada(builtNq.jogos, T.playerId, rng, rk);
+    completarMataMataAposSaidaHumana(estado, T, rng);
     marcarEventosCompeticaoConcluidosFantasma(estado, slot, anoCalendario);
     return;
   }
@@ -1109,14 +1158,16 @@ function montarPrimeiraRodadaKo(estado, anoCalendario, rng, slot) {
     idxProximoJogoHumano: 0,
     vencedoresAcumulados: [],
   };
-  simularTodosCpuNaRodada(built.jogos, T.playerId, rng);
+  simularTodosCpuNaRodada(built.jogos, T.playerId, rng, rk);
 }
 
 /**
+ * @param {import('./campaign-storage.js').CampanhaEstadoPersistido} estado
  * @param {TorneioContinentalEstado} T
  * @param {() => number} rng
  */
-function avancarParaProximaRodadaKo(T, rng) {
+function avancarParaProximaRodadaKo(estado, T, rng) {
+  const ctxR = ctxRankingPorTorneioSalvo(estado, /** @type {{ eliminatoriasCopaMundial?: boolean }} */ (T));
   const jogos = T.ko?.jogosRodada;
   if (!jogos || !todosJogosRodadaDecididos(jogos)) return;
   registrarRodadaKoConcluidaNoHistorico(T);
@@ -1163,7 +1214,7 @@ function avancarParaProximaRodadaKo(T, rng) {
       idxProximoJogoHumano: 0,
       vencedoresAcumulados: wins,
     };
-    simularTodosCpuNaRodada(T.ko.jogosRodada, T.playerId, rng);
+    simularTodosCpuNaRodada(T.ko.jogosRodada, T.playerId, rng, ctxR);
     return;
   }
   if (wins.length === 4) {
@@ -1189,7 +1240,7 @@ function avancarParaProximaRodadaKo(T, rng) {
       idxProximoJogoHumano: 0,
       vencedoresAcumulados: wins,
     };
-    simularTodosCpuNaRodada(T.ko.jogosRodada, T.playerId, rng);
+    simularTodosCpuNaRodada(T.ko.jogosRodada, T.playerId, rng, ctxR);
   }
 }
 
@@ -1206,18 +1257,19 @@ function enfileirarProximoJogoKo(estado, anoCalendario, rng, slot = "continental
   const T = slot === "wcq" ? estado.eliminatoriasCopa : estado.torneioContinental;
   if (!T || T.eliminado || T.fase === "fim") return false;
   if (T.fase !== "mata_mata" || !T.ko) return false;
+  const rk = ctxRankingPorTorneioSalvo(estado, T);
   const jogos = T.ko.jogosRodada;
   let humano = jogos.find((j) => j.gh < 0 && jogoEnvolveHumano(j, T.playerId));
   if (!humano && todosJogosRodadaDecididos(jogos)) {
-    avancarParaProximaRodadaKo(T, rng);
+    avancarParaProximaRodadaKo(estado, T, rng);
     if (T.fase !== "mata_mata" || !T.ko) return false;
     humano = T.ko.jogosRodada.find((j) => j.gh < 0 && jogoEnvolveHumano(j, T.playerId));
-    simularTodosCpuNaRodada(T.ko.jogosRodada, T.playerId, rng);
+    simularTodosCpuNaRodada(T.ko.jogosRodada, T.playerId, rng, rk);
     humano = T.ko.jogosRodada.find((j) => j.gh < 0 && jogoEnvolveHumano(j, T.playerId));
   }
   if (!humano) {
     if (T.ko && !todosJogosRodadaDecididos(T.ko.jogosRodada)) {
-      simularTodosCpuNaRodada(T.ko.jogosRodada, T.playerId, rng);
+      simularTodosCpuNaRodada(T.ko.jogosRodada, T.playerId, rng, rk);
       humano = T.ko.jogosRodada.find((j) => j.gh < 0 && jogoEnvolveHumano(j, T.playerId));
     }
   }
@@ -1325,6 +1377,7 @@ export function aplicarResultadoPartidaTorneioCampanha(estado, evento, golsJogad
 
   const T = slot === "wcq" ? estado.eliminatoriasCopa : estado.torneioContinental;
   if (!T) return;
+  const rk = ctxRankingPorTorneioSalvo(estado, T);
   const anoCal =
     estado.anoCalendario ?? ANO_BASE_CAMPANHA + ((estado.temporada ?? 1) - 1);
 
@@ -1342,8 +1395,9 @@ export function aplicarResultadoPartidaTorneioCampanha(estado, evento, golsJogad
     const h = /** @type {string} */ (evento.campanhaParHome);
     const a = /** @type {string} */ (evento.campanhaParAway);
     aplicarResultadoNaLista(lista, h, a, gh, ga);
+    rankeamentoFifaAposDecisao(rk, h, a, gh, ga, { continentalKo: false });
     const rodadaIdx = (evento.campanhaRodadaGrupo ?? 1) - 1;
-    simularRodadaGruposExcetoPar(T, rodadaIdx, h, a, rng);
+    simularRodadaGruposExcetoPar(T, rodadaIdx, h, a, rng, rk);
     // Não exigir que este jogo seja a “última rodada” do índice: no calendário misto (FIFA / Euro / WCQ)
     // o jogador pode disputar a rodada 1 por último; o mata-mata só depende de todos os grupos fechados.
     if (todasPartidasFaseGruposDecididas(T)) {
@@ -1359,21 +1413,22 @@ export function aplicarResultadoPartidaTorneioCampanha(estado, evento, golsJogad
     if (!jogo) return;
     jogo.gh = gh;
     jogo.ga = ga;
+    rankeamentoFifaAposDecisao(rk, h, a, jogo.gh, jogo.ga, { continentalKo: true });
     const iv = T.idaVoltaMataMata === true;
     if (!iv) {
       let win = jogo.gh > jogo.ga ? jogo.home : jogo.away;
       if (jogo.gh === jogo.ga) win = rng() < 0.5 ? jogo.home : jogo.away;
       if (win !== pid) {
         T.eliminado = true;
-        completarMataMataAposSaidaHumana(T, rng);
+        completarMataMataAposSaidaHumana(estado, T, rng);
         marcarEventosCompeticaoConcluidosFantasma(estado, slot, anoCal);
         return;
       }
-      simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng);
+      simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng, rk);
       if (todosJogosRodadaDecididos(T.ko.jogosRodada)) {
-        avancarParaProximaRodadaKo(T, rng);
+        avancarParaProximaRodadaKo(estado, T, rng);
         if (T.fase === "mata_mata" && T.ko) {
-          simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng);
+          simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng, rk);
         }
       }
       enfileirarProximoJogoKo(estado, anoCal, rng, slot);
@@ -1383,7 +1438,7 @@ export function aplicarResultadoPartidaTorneioCampanha(estado, evento, golsJogad
     const idx = T.ko.jogosRodada.indexOf(jogo);
     const idxPar = idx % 2 === 0 ? idx + 1 : idx - 1;
     const jPar = T.ko.jogosRodada[idxPar];
-    simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng);
+    simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng, rk);
     if (jPar.gh < 0) {
       enfileirarProximoJogoKo(estado, anoCal, rng, slot);
       return;
@@ -1393,7 +1448,7 @@ export function aplicarResultadoPartidaTorneioCampanha(estado, evento, golsJogad
     const winTie = vencedorConfrontoIdaVoltaEliminatorias(j1, j2, rng);
     if (winTie !== pid) {
       T.eliminado = true;
-      completarMataMataAposSaidaHumana(T, rng);
+      completarMataMataAposSaidaHumana(estado, T, rng);
       marcarEventosCompeticaoConcluidosFantasma(estado, slot, anoCal);
       return;
     }
@@ -1401,9 +1456,9 @@ export function aplicarResultadoPartidaTorneioCampanha(estado, evento, golsJogad
       enfileirarProximoJogoKo(estado, anoCal, rng, slot);
       return;
     }
-    avancarParaProximaRodadaKo(T, rng);
+    avancarParaProximaRodadaKo(estado, T, rng);
     if (T.fase === "mata_mata" && T.ko) {
-      simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng);
+      simularTodosCpuNaRodada(T.ko.jogosRodada, pid, rng, rk);
     }
     enfileirarProximoJogoKo(estado, anoCal, rng, slot);
   }

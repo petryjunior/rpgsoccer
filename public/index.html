@@ -59,22 +59,39 @@
       <div class="tela-menu-inner">
         <h2 class="tela-menu-titulo">Configurações</h2>
         <p class="tela-menu-sub">
-          Valem para <strong>qualquer modo</strong> nesta sessão (até fechar a aba ou o navegador).
+          Suas preferências são <strong>salvas automaticamente</strong> neste navegador e valem para todos os modos.
         </p>
         <fieldset class="config-fieldset" aria-labelledby="legenda-dificuldade">
-          <legend id="legenda-dificuldade" class="config-legend">Dificuldade</legend>
+          <legend id="legenda-dificuldade" class="config-legend">Dificuldade (QTE)</legend>
           <div class="config-radio-linhas">
             <label class="config-radio-linha">
               <input type="radio" name="qwerty-dificuldade" value="facil" />
-              Fácil
+              <span><strong>Fácil</strong> <small class="config-hint">(+25% tempo para reagir)</small></span>
             </label>
             <label class="config-radio-linha">
               <input type="radio" name="qwerty-dificuldade" value="media" checked />
-              Média
+              <span><strong>Média</strong> <small class="config-hint">(tempo padrão)</small></span>
             </label>
             <label class="config-radio-linha">
               <input type="radio" name="qwerty-dificuldade" value="dificil" />
-              Difícil
+              <span><strong>Difícil</strong> <small class="config-hint">(-25% tempo para reagir)</small></span>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="config-fieldset" aria-labelledby="legenda-teclado-virtual">
+          <legend id="legenda-teclado-virtual" class="config-legend">Teclado na tela (celular / touch)</legend>
+          <div class="config-radio-linhas">
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-teclado-virtual" value="auto" checked />
+              <span><strong>Automático</strong> <small class="config-hint">(mostra em celulares e tablets)</small></span>
+            </label>
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-teclado-virtual" value="sempre" />
+              <span><strong>Sempre visível</strong> <small class="config-hint">(também no desktop)</small></span>
+            </label>
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-teclado-virtual" value="oculto" />
+              <span><strong>Oculto</strong> <small class="config-hint">(apenas teclado físico)</small></span>
             </label>
           </div>
         </fieldset>
@@ -97,7 +114,7 @@
 
         <div id="campanha-passo-inicio" class="campanha-passo">
           <p class="tela-menu-sub">
-            Comande uma seleção por várias temporadas: amistosos FIFA, torneios continentais genéricos e eliminatórias. Convocação de 23 a partir de um elenco ampliado.
+            Comande uma seleção por várias temporadas: amistosos FIFA, torneios continentais, eliminatórias e Copa do Mundo. Convocação de 23 a partir de um elenco ampliado.
           </p>
           <div id="campanha-inicio-botoes" class="tela-menu-acoes">
             <button type="button" id="btn-campanha-continuar" class="btn pri" hidden>Continuar campanha</button>
@@ -173,6 +190,16 @@
             >
               Campeões
             </button>
+            <button
+              type="button"
+              id="btn-campanha-vista-ranking"
+              class="campanha-hub-tab"
+              role="tab"
+              aria-selected="false"
+              data-campanha-hub-vista="ranking"
+            >
+              Ranking FIFA
+            </button>
           </nav>
 
           <div id="campanha-hub-pane-inicio" class="campanha-hub-pane" role="tabpanel">
@@ -202,26 +229,30 @@
             <ul id="campanha-hub-eventos" class="campanha-hub-eventos" aria-label="Calendário do ano selecionado"></ul>
           </div>
 
-          <div id="campanha-hub-pane-campeoes" class="campanha-hub-pane" role="tabpanel" hidden>
-            <div class="tela-menu-sub campanha-hub-campeoes-toolbar">
-              <span class="campanha-hub-campeoes-filtro">
-                <label for="campanha-hub-campeoes-ano-select">Ano</label>
-                <select id="campanha-hub-campeoes-ano-select" class="campanha-hub-select-ano">
-                  <option value="">Todos os anos</option>
-                </select>
-              </span>
-              <span class="campanha-hub-campeoes-filtro">
-                <label for="campanha-hub-campeoes-comp-select">Competição</label>
-                <select
-                  id="campanha-hub-campeoes-comp-select"
-                  class="campanha-hub-select-ano campanha-hub-campeoes-comp-select"
-                >
-                  <option value="">Todas as competições</option>
-                </select>
-              </span>
+            <div id="campanha-hub-pane-campeoes" class="campanha-hub-pane" role="tabpanel" hidden>
+              <div class="tela-menu-sub campanha-hub-campeoes-toolbar">
+                <span class="campanha-hub-campeoes-filtro">
+                  <label for="campanha-hub-campeoes-ano-select">Ano</label>
+                  <select id="campanha-hub-campeoes-ano-select" class="campanha-hub-select-ano">
+                    <option value="">Todos os anos</option>
+                  </select>
+                </span>
+                <span class="campanha-hub-campeoes-filtro">
+                  <label for="campanha-hub-campeoes-comp-select">Competição</label>
+                  <select
+                    id="campanha-hub-campeoes-comp-select"
+                    class="campanha-hub-select-ano campanha-hub-campeoes-comp-select"
+                  >
+                    <option value="">Todas as competições</option>
+                  </select>
+                </span>
+              </div>
+              <div id="campanha-hub-campeoes-conteudo" class="campanha-hub-campeoes-conteudo" aria-live="polite"></div>
             </div>
-            <div id="campanha-hub-campeoes-conteudo" class="campanha-hub-campeoes-conteudo" aria-live="polite"></div>
-          </div>
+
+            <div id="campanha-hub-pane-ranking" class="campanha-hub-pane" role="tabpanel" hidden aria-label="Ranking FIFA da campanha">
+              <div id="campanha-hub-ranking-conteudo" class="campanha-hub-ranking-conteudo" aria-live="polite"></div>
+            </div>
 
           <div class="tela-menu-acoes">
             <button type="button" id="btn-campanha-copa-2030" class="btn pri" hidden>
@@ -704,8 +735,23 @@
             >
               <span id="qte-reacao-label" class="qte-letra-gigante" aria-live="assertive"></span>
               <p id="qte-reacao-sub" class="qte-reacao-sub"></p>
+              <div class="qte-barra-wrap" aria-hidden="true">
+                <div id="qte-barra" class="qte-barra"></div>
+              </div>
             </div>
-            <p class="qte-ajuda">Use apenas letras A–Z no teclado. Outra letra ou fim do tempo = perde o lance.</p>
+            <div
+              id="qte-teclado-virtual"
+              class="qte-teclado-virtual"
+              role="group"
+              aria-label="Teclado QWERTY na tela"
+              hidden
+            ></div>
+            <div class="qte-rodape-acoes">
+              <p class="qte-ajuda">Pressione a letra A–Z no teclado ou toque no teclado na tela. Outra letra ou fim do tempo = perde o lance.</p>
+              <button type="button" id="btn-qte-toggle-teclado" class="qte-toggle-teclado">
+                Teclado na tela
+              </button>
+            </div>
           </div>
 
           <div id="fase-resultado" class="fase-modal" hidden>

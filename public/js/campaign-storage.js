@@ -9,9 +9,13 @@ import {
   corrigirTitulosEliminatoriasCopaNoEstado,
   inferirMetadadosCiclosCopaCampanha,
 } from "./campaign-wc-qualifiers.js";
+import {
+  criarRankingFifaInicialTodos,
+  garantirCampanhaFifaRankingNoEstado,
+} from "./campaign-fifa-ranking.js";
 
 const STORAGE_KEY = "qwerty-football-campanha-v1";
-export const CAMPANHA_FORMAT_VERSION = 9;
+export const CAMPANHA_FORMAT_VERSION = 10;
 
 /**
  * @typedef {import('./campaign-pool.js').JogadorCampanha} JogadorCampanha
@@ -46,6 +50,7 @@ export const CAMPANHA_FORMAT_VERSION = 9;
  *   campanhaAmarelosAcumulado?: Record<string, number>,
  *   campanhaSuspensaoRelatorioFim?: { nome: string, motivo: "vermelho" | "dois amarelos" | "tres amarelos" }[],
  *   _snapCampanhaCompInicioPartida?: { jogosSuspensao: Record<string, number>, lesoesHumano: Record<string, { partidasFora: number }> } | null,
+ *   campanhaFifaRanking?: Record<string, number>,
  * }} CampanhaEstadoPersistido
  */
 
@@ -107,6 +112,14 @@ function migrarCampanhaV8ParaV9(d) {
   }
   if (!Array.isArray(d.campanhaSuspensaoRelatorioFim)) d.campanhaSuspensaoRelatorioFim = [];
   delete d._snapCampanhaCompInicioPartida;
+}
+
+/** Ranking FIFA (referência maio/2026 + atualização por resultado). Saves v9 ganham baseline na migração. */
+function migrarCampanhaV9ParaV10(d) {
+  d.formatVersion = 10;
+  if (!d.campanhaFifaRanking || typeof d.campanhaFifaRanking !== "object") {
+    d.campanhaFifaRanking = criarRankingFifaInicialTodos();
+  }
 }
 
 /**
@@ -190,6 +203,10 @@ export function carregarCampanhaAtiva() {
       migrarCampanhaV8ParaV9(d);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
     }
+    if (d.formatVersion === 9) {
+      migrarCampanhaV9ParaV10(d);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+    }
     if (d.formatVersion !== CAMPANHA_FORMAT_VERSION) return null;
     if (d.anoCalendario == null) {
       d.anoCalendario = ANO_BASE_CAMPANHA + ((d.temporada ?? 1) - 1);
@@ -230,6 +247,7 @@ export function carregarCampanhaAtiva() {
     inferirMetadadosCiclosCopaCampanha(/** @type {CampanhaEstadoPersistido} */ (d));
     corrigirTitulosEliminatoriasCopaNoEstado(/** @type {CampanhaEstadoPersistido} */ (d));
     remendarConflitosCalendarioCampanhaAoCarregar(/** @type {CampanhaEstadoPersistido} */ (d));
+    garantirCampanhaFifaRankingNoEstado(/** @type {CampanhaEstadoPersistido} */ (d), null);
     return d;
   } catch {
     return null;

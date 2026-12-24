@@ -10,6 +10,10 @@ import {
 } from "./campaign-confederation.js";
 import { elencoDaSelecao } from "./national-teams.js";
 import { criarRng, embaralhar, forcaMediaSelecao, simularPlacar } from "./world-cup.js";
+import {
+  garantirCampanhaFifaRankingNoEstado,
+  aplicarRankingFifaAposPartidaCampanha,
+} from "./campaign-fifa-ranking.js";
 
 /**
  * @typedef {{
@@ -57,12 +61,14 @@ export function registrarCampeaoCopaMundialCampanha(estado, anoMundial, vencedor
 }
 
 /**
+ * @param {import('./campaign-storage.js').CampanhaEstadoPersistido} estado
  * @param {string[]} pool ids de seleções
  * @param {() => number} rng
  * @returns {string | null}
  */
-function simularCampeaoMiniTorneio(pool, rng) {
+function simularCampeaoMiniTorneioContinental(estado, pool, rng) {
   if (!pool.length) return null;
+  garantirCampanhaFifaRankingNoEstado(estado, null);
   if (pool.length === 1) return pool[0];
   let alive = embaralhar([...pool], rng);
   for (let guard = 0; guard < 24 && alive.length > 1; guard++) {
@@ -77,6 +83,12 @@ function simularCampeaoMiniTorneio(pool, rng) {
       const fh = forcaMediaSelecao(elencoDaSelecao(h));
       const fa = forcaMediaSelecao(elencoDaSelecao(a));
       const { gh, ga } = simularPlacar(fh, fa, rng);
+      aplicarRankingFifaAposPartidaCampanha(estado, h, a, gh, ga, {
+        tipo: "torneio_continental",
+        continentalKo: true,
+        campoNeutro: true,
+      });
+      /** @type {string} */
       let win;
       if (gh > ga) win = h;
       else if (ga > gh) win = a;
@@ -134,7 +146,7 @@ export function registrarCampeoesContinentaisAnoCampanha(estado, anoCivil, idsTo
 
     if (!vencedorId) {
       const rng = criarRng((seedBase ^ 0xc0ffee ^ salt++ * 0x10001) >>> 0);
-      vencedorId = simularCampeaoMiniTorneio(pool, rng);
+      vencedorId = simularCampeaoMiniTorneioContinental(estado, pool, rng);
     }
 
     if (vencedorId) {

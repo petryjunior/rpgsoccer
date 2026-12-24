@@ -60,13 +60,13 @@ import {
   simularPlacar,
   simularPlacarCopaMundial,
   COPA_BONUS_MANDANTE_GRUPO,
-  forcaEfetivaSimulacaoCopa,
   simularRodadaGruposExcetoJogoHumano,
   simularRodadaGruposCopaTodasAsPartidas,
   sortearGrupos,
   sortear48IdsCopa,
   completarIdsCopaAte48,
   montarEstadoCopaCom48Ids,
+  simularResultadoEliminatorioCopaCpu,
 } from "./world-cup.js";
 import {
   carregarEstadoDoSave,
@@ -83,6 +83,10 @@ import {
   getDificuldadeSessao,
   setDificuldadeSessao,
   multiplicadorTempoQtePorDificuldade,
+  getTecladoVirtualModo,
+  setTecladoVirtualModo,
+  deveMostrarTecladoVirtualQte,
+  isDispositivoTouch,
 } from "./game-settings.js";
 import {
   carregarCampanhaAtiva,
@@ -131,6 +135,12 @@ import {
   registrarCampeoesContinentaisAnoCampanha,
   listarCampeoesCampanhaOrdenados,
 } from "./campaign.js";
+import {
+  aplicarRankingFifaAposEventoCalendarioCampanha,
+  aplicarRankingFifaAposCopaCampanhaNoEstado,
+  garantirCampanhaFifaRankingNoEstado,
+  linhasRankingFifaOrdenadas,
+} from "./campaign-fifa-ranking.js";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
@@ -241,6 +251,9 @@ const els = {
   qteReacao: document.getElementById("qte-reacao"),
   qteReacaoLabel: document.getElementById("qte-reacao-label"),
   qteReacaoSub: document.getElementById("qte-reacao-sub"),
+  qteBarra: document.getElementById("qte-barra"),
+  qteTecladoVirtual: document.getElementById("qte-teclado-virtual"),
+  btnQteToggleTeclado: document.getElementById("btn-qte-toggle-teclado"),
   qteDica: document.getElementById("qte-dica"),
   btnFecharLance: document.getElementById("btn-fechar-lance"),
   golOverlay: document.getElementById("gol-overlay"),
@@ -282,10 +295,12 @@ const els = {
   campanhaHubPaneCompeticoes: document.getElementById("campanha-hub-pane-competicoes"),
   campanhaHubPaneCalendario: document.getElementById("campanha-hub-pane-calendario"),
   campanhaHubPaneCampeoes: document.getElementById("campanha-hub-pane-campeoes"),
+  campanhaHubPaneRanking: document.getElementById("campanha-hub-pane-ranking"),
   btnCampanhaVistaInicio: document.getElementById("btn-campanha-vista-inicio"),
   btnCampanhaVistaCompeticoes: document.getElementById("btn-campanha-vista-competicoes"),
   btnCampanhaVistaCalendario: document.getElementById("btn-campanha-vista-calendario"),
   btnCampanhaVistaCampeoes: document.getElementById("btn-campanha-vista-campeoes"),
+  btnCampanhaVistaRanking: document.getElementById("btn-campanha-vista-ranking"),
   campanhaHubCabecalhoJogador: document.getElementById("campanha-hub-cabecalho-jogador"),
   campanhaHubProximoJogoConteudo: document.getElementById("campanha-hub-proximo-jogo-conteudo"),
   campanhaHubTabelasProximo: document.getElementById("campanha-hub-tabelas-proximo"),
@@ -293,6 +308,7 @@ const els = {
   campanhaHubCampeoesAnoSelect: document.getElementById("campanha-hub-campeoes-ano-select"),
   campanhaHubCampeoesCompSelect: document.getElementById("campanha-hub-campeoes-comp-select"),
   campanhaHubCampeoesConteudo: document.getElementById("campanha-hub-campeoes-conteudo"),
+  campanhaHubRankingConteudo: document.getElementById("campanha-hub-ranking-conteudo"),
   campanhaHubEventosTituloAno: document.getElementById("campanha-hub-eventos-titulo-ano"),
   campanhaHubEventos: document.getElementById("campanha-hub-eventos"),
   campanhaHubTorneio: document.getElementById("campanha-hub-torneio"),
@@ -1266,6 +1282,11 @@ let campanhaConvocadosPendentes = new Set();
  */
 let campanhaSimulacaoPendenteFinalizar = null;
 
+/** Aba atual do hub (Campanha) — não é gravada no save; “Início” ao abrir o hub. */
+let campanhaHubVistaAtual = /** @type {"inicio"|"competicoes"|"calendario"|"campeoes"|"ranking"} */ (
+  "inicio"
+);
+
 function opcoesValidarElencoHumano() {
   return { numReservas: 12 };
 }
@@ -1928,9 +1949,115 @@ function pararQte() {
  * @param {(o: QteLetraOutcome) => void} onFim
  * @param {{ indice: number, total: number } | undefined} opts sequência (ex.: 2 de 3)
  */
+/** @type {((ch: string) => void) | null} */
+let qteVirtualInputHandler = null;
+let qteTecladoVirtualForcadoNaSessao = null;
+let qteTecladoVirtualMontado = false;
+
+function tecladoVirtualEstaVisivelNoQte() {
+  if (qteTecladoVirtualForcadoNaSessao !== null) return qteTecladoVirtualForcadoNaSessao;
+  return deveMostrarTecladoVirtualQte();
+}
+
+function sincronizarVisibilidadeTecladoVirtualQte() {
+  const visivel = tecladoVirtualEstaVisivelNoQte();
+  if (els.qteTecladoVirtual) {
+    els.qteTecladoVirtual.hidden = !visivel;
+  }
+  if (els.btnQteToggleTeclado) {
+    els.btnQteToggleTeclado.textContent = visivel ? "Ocultar teclado" : "Teclado na tela";
+    els.btnQteToggleTeclado.setAttribute("aria-pressed", visivel ? "true" : "false");
+  }
+}
+
+function limparFeedbackTecladoVirtualQte() {
+  if (!els.qteTecladoVirtual) return;
+  els.qteTecladoVirtual
+    .querySelectorAll(".qte-key--acerto, .qte-key--erro, .qte-key--alvo")
+    .forEach((b) => b.classList.remove("qte-key--acerto", "qte-key--erro", "qte-key--alvo"));
+}
+
+function marcarTecladoVirtualBloqueado(bloqueado) {
+  if (!els.qteTecladoVirtual) return;
+  els.qteTecladoVirtual.classList.toggle("qte-teclado--bloqueado", bloqueado);
+}
+
+function montarTecladoVirtualQteSeNecessario() {
+  if (qteTecladoVirtualMontado || !els.qteTecladoVirtual) return;
+  qteTecladoVirtualMontado = true;
+  const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+  const root = els.qteTecladoVirtual;
+  root.replaceChildren();
+  for (const rowStr of rows) {
+    const rowEl = document.createElement("div");
+    rowEl.className = "qte-teclado-row";
+    for (const letra of rowStr) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "qte-key";
+      btn.dataset.qteKey = letra.toLowerCase();
+      btn.textContent = letra;
+      btn.setAttribute("aria-label", `Tecla ${letra}`);
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (typeof qteVirtualInputHandler === "function") {
+          qteVirtualInputHandler(letra.toLowerCase());
+        }
+      });
+      rowEl.appendChild(btn);
+    }
+    root.appendChild(rowEl);
+  }
+  if (els.btnQteToggleTeclado) {
+    els.btnQteToggleTeclado.addEventListener("click", () => {
+      qteTecladoVirtualForcadoNaSessao = !tecladoVirtualEstaVisivelNoQte();
+      sincronizarVisibilidadeTecladoVirtualQte();
+    });
+  }
+}
+
+function resetarBarraQte() {
+  const b = els.qteBarra;
+  if (!b) return;
+  b.style.transition = "none";
+  b.style.transform = "scaleX(1)";
+  b.classList.remove("qte-barra--acerto", "qte-barra--falha");
+}
+
+function animarBarraQte(ms) {
+  const b = els.qteBarra;
+  if (!b) return;
+  resetarBarraQte();
+  // força reflow para reiniciar a transição suavemente
+  void b.offsetWidth;
+  b.style.transition = `transform ${ms}ms linear`;
+  b.style.transform = "scaleX(0)";
+}
+
+function congelarBarraQte(acertou) {
+  const b = els.qteBarra;
+  if (!b) return;
+  const st = getComputedStyle(b);
+  const tr = st.transform;
+  b.style.transition = "none";
+  if (tr && tr !== "none") b.style.transform = tr;
+  b.classList.toggle("qte-barra--acerto", acertou);
+  b.classList.toggle("qte-barra--falha", !acertou);
+}
+
 function iniciarQteLetra(params, onFim, opts) {
   pararQte();
-  const { letra, tempoLimiteMs } = params;
+  montarTecladoVirtualQteSeNecessario();
+  sincronizarVisibilidadeTecladoVirtualQte();
+  limparFeedbackTecladoVirtualQte();
+  marcarTecladoVirtualBloqueado(true);
+  resetarBarraQte();
+
+  const { letra } = params;
+  const usandoTouch = isDispositivoTouch() && tecladoVirtualEstaVisivelNoQte();
+  const tempoLimiteMs = usandoTouch
+    ? Math.round(params.tempoLimiteMs * 1.2)
+    : params.tempoLimiteMs;
   const alvo = letra.toLowerCase();
   const painel = els.qteReacao;
   const label = els.qteReacaoLabel;
@@ -1948,7 +2075,9 @@ function iniciarQteLetra(params, onFim, opts) {
   const textoInstrucao =
     opts != null && opts.total > 1
       ? `Letra ${opts.indice} de ${opts.total} — ${seg} s para acertar.`
-      : `Pressione essa letra (${seg} s).`;
+      : usandoTouch
+        ? `Toque na letra (${seg} s).`
+        : `Pressione essa letra (${seg} s).`;
 
   painel.classList.remove("falha", "qte-feedback-acerto", "qte-countdown");
   label.textContent = "";
@@ -1956,13 +2085,15 @@ function iniciarQteLetra(params, onFim, opts) {
   painel.setAttribute(
     "aria-label",
     pularContagem
-      ? `Pressione a tecla ${letra} no teclado.`
+      ? `Pressione a tecla ${letra}.`
       : "Contagem regressiva antes da letra.",
   );
-  painel.focus();
+  if (!usandoTouch) painel.focus();
 
   function detachListeners() {
     window.removeEventListener("keydown", keyHandler, true);
+    qteVirtualInputHandler = null;
+    marcarTecladoVirtualBloqueado(true);
   }
 
   function limparContagem() {
@@ -1986,6 +2117,8 @@ function iniciarQteLetra(params, onFim, opts) {
     resolvido = true;
     detachListeners();
     pararQte();
+    limparFeedbackTecladoVirtualQte();
+    resetarBarraQte();
     painel.classList.remove("falha", "qte-feedback-acerto", "qte-countdown");
     cancelarInputQte = null;
   };
@@ -1998,6 +2131,7 @@ function iniciarQteLetra(params, onFim, opts) {
     limparFeedbackAgendado();
     detachListeners();
     pararQte();
+    limparFeedbackTecladoVirtualQte();
     painel.classList.remove("falha", "qte-feedback-acerto", "qte-countdown");
     cancelarInputQte = null;
     onFim(outcome);
@@ -2013,18 +2147,16 @@ function iniciarQteLetra(params, onFim, opts) {
     }, espera);
   }
 
-  function keyHandler(e) {
+  function processarEntradaLetra(ch) {
     if (resolvido || feedbackTimer !== null) return;
-    if (e.repeat) return;
-    const k = e.key;
-    if (k.length !== 1) return;
-    const ch = k.toLowerCase();
     if (ch < "a" || ch > "z") return;
-    e.preventDefault();
-    e.stopPropagation();
+    const btnPressionado = els.qteTecladoVirtual?.querySelector(`[data-qte-key="${ch}"]`);
+    const btnAlvo = els.qteTecladoVirtual?.querySelector(`[data-qte-key="${alvo}"]`);
     if (ch === alvo) {
       detachListeners();
       pararQte();
+      congelarBarraQte(true);
+      btnPressionado?.classList.add("qte-key--acerto");
       painel.classList.remove("falha", "qte-countdown");
       painel.classList.add("qte-feedback-acerto");
       sub.textContent = "Acerto!";
@@ -2034,6 +2166,9 @@ function iniciarQteLetra(params, onFim, opts) {
     }
     detachListeners();
     pararQte();
+    congelarBarraQte(false);
+    btnPressionado?.classList.add("qte-key--erro");
+    btnAlvo?.classList.add("qte-key--alvo");
     label.textContent = letra;
     sub.textContent = "Errado!";
     painel.classList.add("falha");
@@ -2041,19 +2176,38 @@ function iniciarQteLetra(params, onFim, opts) {
     agendarFeedbackFinal({ acertou: false, falhaPorTeclaErrada: true });
   }
 
+  function keyHandler(e) {
+    if (resolvido || feedbackTimer !== null) return;
+    if (e.repeat) return;
+    const k = e.key;
+    if (k.length !== 1) return;
+    const ch = k.toLowerCase();
+    if (ch < "a" || ch > "z") return;
+    e.preventDefault();
+    e.stopPropagation();
+    processarEntradaLetra(ch);
+  }
+
   function comecarFaseTecla() {
     if (resolvido) return;
     limparContagem();
     painel.classList.remove("qte-countdown");
     label.textContent = letra;
-    painel.setAttribute("aria-label", `Pressione a tecla ${letra} no teclado.`);
+    painel.setAttribute("aria-label", `Pressione a tecla ${letra}.`);
     sub.textContent = textoInstrucao;
+    marcarTecladoVirtualBloqueado(false);
+    animarBarraQte(tempoLimiteMs);
 
     window.addEventListener("keydown", keyHandler, true);
+    qteVirtualInputHandler = processarEntradaLetra;
 
     qteTimerLate = setTimeout(() => {
       if (resolvido || feedbackTimer !== null) return;
       detachListeners();
+      congelarBarraQte(false);
+      els.qteTecladoVirtual
+        ?.querySelector(`[data-qte-key="${alvo}"]`)
+        ?.classList.add("qte-key--alvo");
       sub.textContent = "Tempo esgotado!";
       painel.classList.add("falha");
       painel.classList.remove("qte-feedback-acerto", "qte-countdown");
@@ -3796,6 +3950,7 @@ function prepararElencoCopaParaSimulacao(cpuId) {
 
 function simularProximoJogoCopaNoHub() {
   if (!copaEstado) return;
+  placarPenaltisPosDecisao = null;
   if (copaEstado.faseCopa === "grupos" && copaEstado.idxAdversarioGrupo >= 3) {
     return;
   }
@@ -3817,14 +3972,28 @@ function simularProximoJogoCopaNoHub() {
   }
   if (!cpuId) return;
   prepararElencoCopaParaSimulacao(cpuId);
-  const fh = forcaSelecaoId(copaEstado.playerTeamId);
-  const fa = forcaSelecaoId(cpuId);
-  const { gh, ga } = simularPlacarSemEmpate(fh, fa, copaEstado.rng, (fc, ff, r) =>
-    simularPlacarCopaMundial(fc, ff, r, 0),
-  );
-  golsJogador = gh;
-  golsCpu = ga;
-  placarPenaltisPosDecisao = null;
+  if (copaEstado.faseCopa === "grupos") {
+    const fh = forcaSelecaoId(copaEstado.playerTeamId);
+    const fa = forcaSelecaoId(cpuId);
+    const { gh, ga } = simularPlacarCopaMundial(fh, fa, copaEstado.rng, COPA_BONUS_MANDANTE_GRUPO);
+    golsJogador = gh;
+    golsCpu = ga;
+  } else {
+    const jogo = copaEstado.jogosEliminatorios[copaEstado.idxJogoEliminatorio];
+    if (!jogo) return;
+    const fHomeCampo = forcaSelecaoId(jogo.homeId);
+    const fAwayCampo = forcaSelecaoId(jogo.awayId);
+    const r = simularResultadoEliminatorioCopaCpu(fHomeCampo, fAwayCampo, copaEstado.rng);
+    const pid = copaEstado.playerTeamId;
+    const humHome = jogo.homeId === pid;
+    golsJogador = humHome ? r.gh : r.ga;
+    golsCpu = humHome ? r.ga : r.gh;
+    if (r.penGh != null && r.penGa != null) {
+      placarPenaltisPosDecisao = humHome
+        ? { jogador: r.penGh, cpu: r.penGa }
+        : { jogador: r.penGa, cpu: r.penGh };
+    }
+  }
   processarFimDeJogoCopa({ irDiretoAoHub: true, simulacaoNoHub: true });
   atualizarBtnCentroRodada();
 }
@@ -3849,6 +4018,9 @@ function voltarHubCampanhaDesdeCopa2030() {
         anoCivil,
         copaEstado.campeaoId,
       );
+    }
+    if (copaEstado?.origemCampanha && copaEstado) {
+      aplicarRankingFifaAposCopaCampanhaNoEstado(campanhaEstadoMemoria, copaEstado);
     }
     const evs = campanhaEstadoMemoria.eventos;
     if (Array.isArray(evs) && evs.length) {
@@ -4711,6 +4883,18 @@ function finalizarCampanhaAposPartida() {
         tpl.placarAdv = golsCpu;
       }
     }
+    if (
+      ev.adversarioId &&
+      ev.tipo === "amistoso"
+    ) {
+      aplicarRankingFifaAposEventoCalendarioCampanha(
+        campanhaEstadoMemoria,
+        ev,
+        campanhaEstadoMemoria.selecaoId,
+        golsJogador,
+        golsCpu,
+      );
+    }
   }
   if (ev && ev.campanhaMes != null) {
     const mesEvt = ev.campanhaMes;
@@ -5362,13 +5546,66 @@ function pintarCampanhaHubCampeoesPane() {
   els.campanhaHubCampeoesConteudo.appendChild(ulc);
 }
 
-/** @param {"inicio"|"competicoes"|"calendario"|"campeoes"} vista */
+/** Painel Ranking FIFA ao lado de Campeões. */
+function pintarCampanhaHubRankingPane() {
+  if (!campanhaEstadoMemoria || !els.campanhaHubRankingConteudo) return;
+  garantirCampanhaFifaRankingNoEstado(campanhaEstadoMemoria, null);
+  const est = campanhaEstadoMemoria;
+  const pid = est.selecaoId;
+  const linhas = linhasRankingFifaOrdenadas(est);
+  const root = els.campanhaHubRankingConteudo;
+  root.replaceChildren();
+  const intro = document.createElement("p");
+  intro.className = "tela-menu-sub campanha-hub-ranking-intro";
+  intro.textContent =
+    "Ranking FIFA (campanha): referência inicial inspirada em maio de 2026; depois das partidas neste save os pontos evoluem (modelo Elo simplificado), com maior impacto nos torneios oficiais e na Copa.";
+  root.appendChild(intro);
+
+  const table = document.createElement("table");
+  table.className = "campanha-hub-ranking-tabela";
+  const thead = document.createElement("thead");
+  const hr = document.createElement("tr");
+  for (const lab of ["#", "Seleção", "Pts"]) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = lab;
+    hr.appendChild(th);
+  }
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  let ordemDisplay = 0;
+  for (let i = 0; i < linhas.length; i++) {
+    const row = linhas[i];
+    const anterior = linhas[i - 1];
+    if (i === 0 || row.pontos !== anterior.pontos) ordemDisplay = i + 1;
+    const tr = document.createElement("tr");
+    if (row.id === pid) tr.classList.add("campanha-hub-ranking-linha-humano");
+    const tdPos = document.createElement("td");
+    tdPos.textContent = String(ordemDisplay);
+    const tdNome = document.createElement("td");
+    const meta = selecaoPorId(row.id);
+    const sp = document.createElement("span");
+    preencherSpanNomeComBandeiraCampanha(sp, meta, row.id);
+    tdNome.appendChild(sp);
+    const tdPts = document.createElement("td");
+    tdPts.textContent = Number.isFinite(row.pontos) ? String(row.pontos) : "—";
+    tr.append(tdPos, tdNome, tdPts);
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  root.appendChild(table);
+}
+
+/** @param {"inicio"|"competicoes"|"calendario"|"campeoes"|"ranking"} vista */
 function definirVistaHubCampanha(vista) {
+  campanhaHubVistaAtual = vista;
   const panes = {
     inicio: els.campanhaHubPaneInicio,
     competicoes: els.campanhaHubPaneCompeticoes,
     calendario: els.campanhaHubPaneCalendario,
     campeoes: els.campanhaHubPaneCampeoes,
+    ranking: els.campanhaHubPaneRanking,
   };
   for (const [k, el] of Object.entries(panes)) {
     if (el) el.hidden = k !== vista;
@@ -5378,6 +5615,7 @@ function definirVistaHubCampanha(vista) {
     els.btnCampanhaVistaCompeticoes,
     els.btnCampanhaVistaCalendario,
     els.btnCampanhaVistaCampeoes,
+    els.btnCampanhaVistaRanking,
   ];
   for (const b of botoes) {
     if (!b?.dataset.campanhaHubVista) continue;
@@ -5385,6 +5623,7 @@ function definirVistaHubCampanha(vista) {
     b.classList.toggle("campanha-hub-tab--ativo", ativo);
     b.setAttribute("aria-selected", ativo ? "true" : "false");
   }
+  if (vista === "ranking") pintarCampanhaHubRankingPane();
 }
 
 /**
@@ -5434,6 +5673,7 @@ function preencherSpanNomeComBandeiraCampanha(sp, meta, fallbackNome) {
 
 function pintarCampanhaHub() {
   if (!campanhaEstadoMemoria) return;
+  garantirCampanhaFifaRankingNoEstado(campanhaEstadoMemoria, null);
   const rngReparo = criarRng(
     (campanhaEstadoMemoria.seedCampanha ^ 0x6d616d61 ^ (campanhaEstadoMemoria.temporada ?? 1) * 997) >>> 0,
   );
@@ -5557,6 +5797,7 @@ function pintarCampanhaHub() {
 
   pintarCampanhaHubCalendarioPane();
   pintarCampanhaHubCampeoesPane();
+  if (campanhaHubVistaAtual === "ranking") pintarCampanhaHubRankingPane();
   const proxEvPend = proximoEventoPendente(campanhaEstadoMemoria.eventos);
   const podeJogar =
     campanhaEstadoMemoria.convocadosIds.length === 23 &&
@@ -6180,7 +6421,7 @@ function simularProximoJogoCampanhaHub() {
     const rng = criarRng((campanhaEstadoMemoria.seedCampanha ^ Date.now() ^ 0x51937131) >>> 0);
     const fHum = forcaMediaTitularesCampanha();
     const fAdv = forcaSelecaoId(prox.adversarioId);
-    const { gh, ga } = simularPlacarSemEmpate(fHum, fAdv, rng);
+    const { gh, ga } = simularPlacar(fHum, fAdv, rng);
     const relatorio = gerarRelatorioSimulacaoCampanhaHub(rng, prox.tipo, gh, ga);
     campanhaSimulacaoPendenteFinalizar = { prox, gh, ga, relatorio };
     mostrarOverlayResultadoSimulacaoCampanha(
@@ -6392,10 +6633,13 @@ const vistasHubCampanha = /** @type {const} */ ([
   ["competicoes", els.btnCampanhaVistaCompeticoes],
   ["calendario", els.btnCampanhaVistaCalendario],
   ["campeoes", els.btnCampanhaVistaCampeoes],
+  ["ranking", els.btnCampanhaVistaRanking],
 ]);
 for (const [vista, btn] of vistasHubCampanha) {
   btn?.addEventListener("click", () => {
-    definirVistaHubCampanha(/** @type {"inicio"|"competicoes"|"calendario"|"campeoes"} */ (vista));
+    definirVistaHubCampanha(
+      /** @type {"inicio"|"competicoes"|"calendario"|"campeoes"|"ranking"} */ (vista),
+    );
   });
 }
 els.campanhaHubCalAnoSelect?.addEventListener("change", () => pintarCampanhaHubCalendarioPane());
@@ -6506,6 +6750,10 @@ function sincronizarRadiosDificuldadeNaUi() {
   document.querySelectorAll('input[name="qwerty-dificuldade"]').forEach((el) => {
     if (el instanceof HTMLInputElement) el.checked = el.value === cur;
   });
+  const curTec = getTecladoVirtualModo();
+  document.querySelectorAll('input[name="qwerty-teclado-virtual"]').forEach((el) => {
+    if (el instanceof HTMLInputElement) el.checked = el.value === curTec;
+  });
 }
 
 window.__qwertyFootballAoAbrirConfiguracoes = function aoAbrirConfiguracoes() {
@@ -6517,6 +6765,15 @@ window.__qwertyFootballAoAbrirConfiguracoes = function aoAbrirConfiguracoes() {
   document.querySelectorAll('input[name="qwerty-dificuldade"]').forEach((el) => {
     el.addEventListener("change", () => {
       if (el instanceof HTMLInputElement && el.checked) setDificuldadeSessao(el.value);
+    });
+  });
+  document.querySelectorAll('input[name="qwerty-teclado-virtual"]').forEach((el) => {
+    el.addEventListener("change", () => {
+      if (el instanceof HTMLInputElement && el.checked) {
+        setTecladoVirtualModo(el.value);
+        qteTecladoVirtualForcadoNaSessao = null;
+        sincronizarVisibilidadeTecladoVirtualQte();
+      }
     });
   });
 })();
@@ -7409,22 +7666,6 @@ function forcaSelecaoId(id) {
   return s ? forcaMediaSelecao(s) : 50;
 }
 
-/**
- * Sem empate no placar final. `placarFn` recebe (fCasa, fFora, rng); na Copa use `simularPlacarCopaMundial` com bônus 0 (neutro).
- * @param {(fCasa: number, fFora: number, rng: () => number) => { gh: number, ga: number }} [placarFn]
- */
-function simularPlacarSemEmpate(fHome, fAway, rng, placarFn = simularPlacar) {
-  let { gh, ga } = placarFn(fHome, fAway, rng);
-  if (gh === ga) {
-    const pFav =
-      fHome + fAway > 0 ? fHome / (fHome + fAway) : 0.5;
-    const g = rng() < pFav ? { gh: gh + 1, ga } : { gh, ga: ga + 1 };
-    gh = g.gh;
-    ga = g.ga;
-  }
-  return { gh, ga };
-}
-
 function copaHubBotoesJogoOcultar() {
   if (els.btnCopaProximoJogo) els.btnCopaProximoJogo.hidden = true;
   if (els.btnCopaSimularProximoJogo) els.btnCopaSimularProximoJogo.hidden = true;
@@ -7518,11 +7759,16 @@ function processarFimDeJogoCopa(op) {
 
   const jogo = copaEstado.jogosEliminatorios[copaEstado.idxJogoEliminatorio];
   if (!jogo) return;
-  aplicarPlacarJogoEliminatorioAtualKnockout(null);
+  const penSnapParaJogo =
+    placarPenaltisPosDecisao != null
+      ? { jogador: placarPenaltisPosDecisao.jogador, cpu: placarPenaltisPosDecisao.cpu }
+      : null;
+  aplicarPlacarJogoEliminatorioAtualKnockout(penSnapParaJogo);
   if (simHub && jogo.gh != null && jogo.ga != null) {
     registrarGolsPartidaSimuladaCopa(jogo.homeId, jogo.awayId, jogo.gh, jogo.ga, copaEstado.rng);
   }
-  const humanVence = gh > gc;
+  /** Com pênaltis o placar de campo pode empatar; o vencedor vem dos `pênaltis jogador/cpu`. */
+  const humanVence = penSnapParaJogo ? penSnapParaJogo.jogador > penSnapParaJogo.cpu : gh > gc;
   const faseAntesEliminacao = copaEstado.faseCopa;
   if (!humanVence) {
     copaEstado.detalheEliminacaoCopa = /** @type {"r32"|"oitavas"|"quartas"|"semi"|"final"} */ (
@@ -7637,26 +7883,18 @@ function simularJogoCpuVsCpu(
   const { homeId, awayId } = jogo;
   const fh = forcaSelecaoId(homeId);
   const fa = forcaSelecaoId(awayId);
-  let { gh, ga } = simularPlacarCopaMundial(fh, fa, copaEstado.rng, 0);
-  const g =
-    gh === ga
-      ? (() => {
-          const efC = Math.max(0.01, forcaEfetivaSimulacaoCopa(fh));
-          const efF = Math.max(0.01, forcaEfetivaSimulacaoCopa(fa));
-          const wMand = Math.pow(efC, 1.22);
-          const wVis = Math.pow(efF, 1.22);
-          const pMandDecide = wMand / (wMand + wVis);
-          return copaEstado.rng() < pMandDecide
-            ? { gh: gh + 1, ga }
-            : { gh, ga: ga + 1 };
-        })()
-      : { gh, ga };
-  jogo.gh = g.gh;
-  jogo.ga = g.ga;
-  delete jogo.penGh;
-  delete jogo.penGa;
-  registrarGolsPartidaSimuladaCopa(homeId, awayId, g.gh, g.ga, copaEstado.rng);
-  return g.gh > g.ga ? homeId : awayId;
+  const r = simularResultadoEliminatorioCopaCpu(fh, fa, copaEstado.rng);
+  jogo.gh = r.gh;
+  jogo.ga = r.ga;
+  if (typeof r.penGh === "number" && typeof r.penGa === "number") {
+    jogo.penGh = r.penGh;
+    jogo.penGa = r.penGa;
+  } else {
+    delete jogo.penGh;
+    delete jogo.penGa;
+  }
+  registrarGolsPartidaSimuladaCopa(homeId, awayId, jogo.gh, jogo.ga, copaEstado.rng);
+  return r.winnerIsHome ? homeId : awayId;
 }
 
 /**

@@ -564,35 +564,18 @@ export function simularPlacar(fCasa, fFora, rng) {
   return { gh: poisson(lc, rng), ga: poisson(lv, rng) };
 }
 
-/** Copa do Mundo: campo neutro — sem bônus ao “mandante” (slot casa só organiza a UI / chave). */
-export const COPA_BONUS_MANDANTE_GRUPO = 0;
-
-export const COPA_BONUS_MANDANTE_KO = 0;
-
-export const COPA_BONUS_MANDANTE_FINAL = 0;
-
-/**
- * Abaixo disto a força na simulação = valor linear (seleções mais fracas).
- * Acima: curva potência para separar melhor médios vs elites sem alterar a média mostrada ao jogador.
- */
+/** Abaixo disto a força na simulação Copa = linear. Acima: curva potência (separa elites). */
 const COPA_SIM_FORCA_REF = 52;
 
-/** Expoente > 1 amplifica diferenças entre forças acima de `COPA_SIM_FORCA_REF`. */
 const COPA_SIM_FORCA_POW = 1.17;
 
-/**
- * Força efetiva na fórmula de λ da Copa. Valores menores → mais impacto da diferença (fCasa − fFora).
- */
 const COPA_SIM_DIVISOR_FORCA = 7.25;
 
-/**
- * Peso da diferença normalizada nas λ da Copa.
- */
 const COPA_SIM_K_LAMBDA = 1.14;
 
 /**
- * Mapeia a média de força do elenco (como em `forcaMediaSelecao`) para o eixo usado nas λ da Copa.
- * @param {number} f
+ * Eixo de força usado nas λ do modo Copa (mata-mata simulado, etc.).
+ * @param {number} f força média do elenco (~`forcaMediaSelecao`)
  */
 export function forcaEfetivaSimulacaoCopa(f) {
   if (f <= COPA_SIM_FORCA_REF) return f;
@@ -600,10 +583,8 @@ export function forcaEfetivaSimulacaoCopa(f) {
 }
 
 /**
- * Copa do Mundo (simulação CPU): lambdas (Poisson) com diferença de qualidade bem marcada — mata-mata
- * em jogo único com λ baixos empurra seleções médias longe demais; base e divisor calibrados para
- * reduzir “árvores” improváveis sem campo neutro artificial.
- * @param {number} bonusCasa somado à força do slot “casa” (0 na Copa: neutro)
+ * Poisson “Copa” (campo neutro com `bonusCasa = 0`): diferenças de nível mais visíveis que em `simularPlacar`.
+ * @param {number} bonusCasa somado ao eixo da casa (grupos com mandante real, etc.)
  */
 export function simularPlacarCopaMundial(fCasa, fFora, rng, bonusCasa = 0) {
   const fc = forcaEfetivaSimulacaoCopa(fCasa) + bonusCasa;
@@ -614,6 +595,106 @@ export function simularPlacarCopaMundial(fCasa, fFora, rng, bonusCasa = 0) {
   const lv = Math.max(0.14, base - diff * COPA_SIM_K_LAMBDA);
   return { gh: poisson(lc, rng), ga: poisson(lv, rng) };
 }
+
+/** ~30′ de prorrogação vs regulamentar na escala das λ de campo Copa. */
+const COPA_SIM_FRAC_PRORROGACAO_TEMPO_REG = 30 / (90 + 10);
+
+/** @param {number} f força média do elenco (escala do jogo). */
+function probabilidadeConversaoPenaltiSimCpu(f) {
+  return Math.min(0.91, Math.max(0.68, 0.78 + ((f - 50) * 0.0022)));
+}
+
+/**
+ * Disparo aos pênaltis (somente números — sem QTE): 5 séries casa→visitante (10 cobranças);
+ * se continuar empate, novas séries até o placar diferir ao fim de um par (como FIFA).
+ * @returns {{ h: number, a: number }} marcador final na disputa.
+ */
+function simularDisputaPenaltisCpu(fHomeCampo, fAwayCampo, rng) {
+  const pH = probabilidadeConversaoPenaltiSimCpu(fHomeCampo);
+  const pA = probabilidadeConversaoPenaltiSimCpu(fAwayCampo);
+  /** @type {number} */
+  let h = 0;
+  /** @type {number} */
+  let a = 0;
+
+  /** Duas cobranças sequenciais: mandante primeiro, visitante responder. */
+  function rodadaCasaVisitante() {
+    if (rng() < pH) h++;
+    if (rng() < pA) a++;
+  }
+
+  for (let r = 0; r < 5; r++) rodadaCasaVisitante();
+
+  /** @type {number} */
+  let guard = 0;
+  while (h === a && guard++ < 120) {
+    rodadaCasaVisitante();
+  }
+
+  /** Desempate forçado (extremamente raro se guard estourar). */
+  if (h === a) return rng() < 0.5 ? { h: h + 1, a } : { h, a: a + 1 };
+  return { h, a };
+}
+
+/**
+ * Simulação rápida de mata‑mata (CPU): tempo regulamentar + prorrogação + pênaltis se preciso —
+ * mesmo encadeamento lógico do jogo jogado (“empate regulamentar → prorrogação → empate nos 30′ → pênaltis”).
+ *
+ * Os gols `{ gh, ga }` somam campo (regulamentar + prorrogação), na ordem casa × visitante da CHAVE.
+ * `penGh` / `penGa` só aparecem se a decisão foi nos pênaltis (somente marcador na disputa).
+ *
+ * @param {number} fHomeCampo força casa (mandante só na etiqueta da chave; campo neutro).
+ * @param {number} fAwayCampo
+ * @param {() => number} rng
+ * @returns {{ gh: number, ga: number, penGh?: number, penGa?: number, winnerIsHome: boolean }}
+ */
+export function simularResultadoEliminatorioCopaCpu(fHomeCampo, fAwayCampo, rng) {
+  let { gh, ga } = simularPlacarCopaMundial(fHomeCampo, fAwayCampo, rng, 0);
+
+  if (gh === ga) {
+    const fc = forcaEfetivaSimulacaoCopa(fHomeCampo);
+    const fa = forcaEfetivaSimulacaoCopa(fAwayCampo);
+    const diff = (fc - fa) / COPA_SIM_DIVISOR_FORCA;
+    const base = 1.08;
+    const k = COPA_SIM_FRAC_PRORROGACAO_TEMPO_REG;
+    /** Mesmo eixo Copa que no regulamento, escala ao tempo útil da prorrogação. */
+    const lcOt = Math.max(
+      0.02,
+      k * Math.max(0.14, base + diff * COPA_SIM_K_LAMBDA),
+    );
+    const lvOt = Math.max(
+      0.02,
+      k * Math.max(0.14, base - diff * COPA_SIM_K_LAMBDA),
+    );
+    gh += poisson(lcOt, rng);
+    ga += poisson(lvOt, rng);
+  }
+
+  /** @type {number | undefined} */
+  let penGh;
+  /** @type {number | undefined} */
+  let penGa;
+  if (gh === ga) {
+    const pens = simularDisputaPenaltisCpu(fHomeCampo, fAwayCampo, rng);
+    penGh = pens.h;
+    penGa = pens.a;
+  }
+
+  /** @type {boolean} */
+  let winnerIsHome;
+  if (gh > ga) winnerIsHome = true;
+  else if (gh < ga) winnerIsHome = false;
+  else winnerIsHome = /** @type {number} */ (penGh) > /** @type {number} */ (penGa);
+
+  return { gh, ga, winnerIsHome, penGh, penGa };
+}
+
+/** Copa do Mundo: campo neutro — sem bônus ao “mandante” (slot casa só organiza a UI / chave). */
+export const COPA_BONUS_MANDANTE_GRUPO = 0;
+
+export const COPA_BONUS_MANDANTE_KO = 0;
+
+export const COPA_BONUS_MANDANTE_FINAL = 0;
 
 /**
  * Marca resultado numa lista de partidas do grupo (template).
