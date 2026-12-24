@@ -1,5 +1,6 @@
 import { POSITIONS, POSITION_LABEL, POSITION_SORT_ORDER, ZONE_LABEL, ZONES } from "./constants.js";
 import {
+  setTemaNarrativa,
   textoCartaoAmarelo,
   textoChuteParaForaAposDuelo,
   textoContextoPrimario,
@@ -11,7 +12,7 @@ import {
   textoPenaltiMarcadoPorFalta,
   textoResultadoPrimario,
   textoTransicaoGoleiro,
-} from "./narrative.js";
+} from "./narrative.js?v=neon12";
 import {
   chanceErrarFinalizacaoAposVencerGoleiro,
   escolherDuelistas,
@@ -1728,6 +1729,7 @@ function aplicarCabecalhosPainelSelecoes() {
   if (els.jogoRoot) {
     els.jogoRoot.classList.toggle("modo-galaxia", tipoModoJogo === "galaxia");
   }
+  setTemaNarrativa(tipoModoJogo === "galaxia" ? "galaxia" : "normal");
   if (bj) {
     bj.src = metaSelecaoJogador.flagUrl ?? urlBandeira(metaSelecaoJogador.iso, 80);
     bj.alt = `Bandeira de ${metaSelecaoJogador.nome}`;
