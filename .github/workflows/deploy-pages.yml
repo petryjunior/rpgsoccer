@@ -5,7 +5,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main, expansion, campaign]
+    branches: [main, expansion, campaign, neon]
   workflow_dispatch:
 
 permissions:
