@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QWERTY Football</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css?v=neon11" />
+  </head>
+  <body>
+    <div id="tela-inicio" class="tela-menu tela-inicio">
+      <div class="tela-menu-inner tela-inicio-card">
+        <div class="tela-inicio-hero">
+          <span class="tela-inicio-eyebrow">FUTEBOL TÁTICO · QTE</span>
+          <h1 class="tela-inicio-marca">QWERTY <span>Football</span></h1>
+          <p class="tela-inicio-sub">Duelos por atributos, gestão de seleções e reflexos no teclado.</p>
+        </div>
+        <nav class="tela-menu-nav" aria-label="Modos de jogo">
+          <button
+            type="button"
+            id="btn-menu-campanha"
+            class="btn pri menu-mod-btn menu-mod-btn--destaque"
+            onclick="(function(){var cfg=document.getElementById('tela-configuracoes');if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}var fn=window.__qwertyFootballAoAbrirCampanha;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+          >
+            <span class="menu-mod-titulo">Campanha</span>
+            <span class="menu-mod-desc">Temporadas, eliminatórias, Ranking FIFA e Copa</span>
+          </button>
+          <button
+            type="button"
+            id="btn-menu-copa"
+            class="btn pri menu-mod-btn"
+            onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(i){i.style.display='none';i.setAttribute('hidden','');}if(a){a.style.display='none';a.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(c){c.style.removeProperty('display');c.removeAttribute('hidden');}var fn=window.__qwertyFootballAoAbrirCopa;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+          >
+            <span class="menu-mod-titulo">Copa do Mundo</span>
+            <span class="menu-mod-desc">Torneio completo com 48 seleções</span>
+          </button>
+          <button
+            type="button"
+            id="btn-menu-amistoso"
+            class="btn pri menu-mod-btn"
+            onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(i){i.style.display='none';i.setAttribute('hidden','');}if(c){c.style.display='none';c.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(a){a.style.removeProperty('display');a.removeAttribute('hidden');}var fn=window.__qwertyFootballAoAbrirAmistoso;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+          >
+            <span class="menu-mod-titulo">Amistoso</span>
+            <span class="menu-mod-desc">Partida rápida entre quaisquer duas seleções</span>
+          </button>
+          <div class="tela-menu-util-row">
+            <button
+              type="button"
+              id="btn-menu-carregar-copa"
+              class="btn sec menu-util-btn"
+              onclick="(function(){var cfg=document.getElementById('tela-configuracoes');if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}var fn=window.__qwertyFootballAbrirTelaCarregarCopa;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+            >
+              Carregar Copa
+            </button>
+            <button
+              type="button"
+              id="btn-menu-configuracoes"
+              class="btn sec menu-util-btn"
+              onclick="(function(){var i=document.getElementById('tela-inicio');var cfg=document.getElementById('tela-configuracoes');if(i){i.style.display='none';i.setAttribute('hidden','');}if(cfg){cfg.style.removeProperty('display');cfg.removeAttribute('hidden');}var fn=window.__qwertyFootballAoAbrirConfiguracoes;if(typeof fn==='function'){try{fn();}catch(e){console.error(e);}}})()"
+            >
+              Configurações
+            </button>
+          </div>
+          <button
+            type="button"
+            id="btn-menu-preview-sandbox"
+            class="btn sec menu-preview-btn"
+          >
+            Preview de Recursos (Sandbox)
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <div id="tela-configuracoes" class="tela-menu tela-configuracoes" hidden>
+      <div class="tela-menu-inner">
+        <h2 class="tela-menu-titulo">Configurações</h2>
+        <p class="tela-menu-sub">
+          Suas preferências são <strong>salvas automaticamente</strong> neste navegador e valem para todos os modos.
+        </p>
+        <fieldset class="config-fieldset" aria-labelledby="legenda-dificuldade">
+          <legend id="legenda-dificuldade" class="config-legend">Dificuldade (QTE)</legend>
+          <div class="config-radio-linhas">
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-dificuldade" value="facil" />
+              <span><strong>Fácil</strong> <small class="config-hint">(+25% tempo para reagir)</small></span>
+            </label>
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-dificuldade" value="media" checked />
+              <span><strong>Média</strong> <small class="config-hint">(tempo padrão)</small></span>
+            </label>
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-dificuldade" value="dificil" />
+              <span><strong>Difícil</strong> <small class="config-hint">(-25% tempo para reagir)</small></span>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="config-fieldset" aria-labelledby="legenda-teclado-virtual">
+          <legend id="legenda-teclado-virtual" class="config-legend">Teclado na tela (celular / touch)</legend>
+          <div class="config-radio-linhas">
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-teclado-virtual" value="auto" checked />
+              <span><strong>Automático</strong> <small class="config-hint">(mostra em celulares e tablets)</small></span>
+            </label>
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-teclado-virtual" value="sempre" />
+              <span><strong>Sempre visível</strong> <small class="config-hint">(também no desktop)</small></span>
+            </label>
+            <label class="config-radio-linha">
+              <input type="radio" name="qwerty-teclado-virtual" value="oculto" />
+              <span><strong>Oculto</strong> <small class="config-hint">(apenas teclado físico)</small></span>
+            </label>
+          </div>
+        </fieldset>
+        <div class="tela-menu-acoes">
+          <button
+            type="button"
+            id="btn-config-voltar-menu"
+            class="btn sec"
+            onclick="(function(){var i=document.getElementById('tela-inicio');var cfg=document.getElementById('tela-configuracoes');if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(i){i.style.removeProperty('display');i.removeAttribute('hidden');}})()"
+          >
+            Voltar ao menu
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tela-campanha" class="tela-menu tela-campanha" hidden>
+      <div class="tela-menu-inner tela-campanha-inner">
+        <h2 class="tela-menu-titulo">Campanha</h2>
+
+        <div id="campanha-passo-inicio" class="campanha-passo">
+          <p class="tela-menu-sub">
+            Comande uma seleção por várias temporadas: amistosos FIFA, torneios continentais, eliminatórias e Copa do Mundo. Convocação de 23 a partir de um elenco ampliado.
+          </p>
+          <div id="campanha-inicio-botoes" class="tela-menu-acoes">
+            <button type="button" id="btn-campanha-continuar" class="btn pri" hidden>Continuar campanha</button>
+            <button type="button" id="btn-campanha-nova" class="btn pri">Nova campanha</button>
+            <button type="button" id="btn-campanha-voltar-inicio" class="btn sec">Voltar ao menu</button>
+          </div>
+        </div>
+
+        <div id="campanha-passo-selecao" class="campanha-passo" hidden>
+          <p class="tela-menu-sub">Escolha a seleção que você vai comandar.</p>
+          <div id="campanha-cards-selecao" class="selecoes-cards" role="group" aria-label="Sua seleção na campanha"></div>
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-campanha-confirmar-selecao" class="btn pri" disabled>Começar com esta seleção</button>
+            <button type="button" id="btn-campanha-voltar-inicio-2" class="btn sec">Voltar</button>
+          </div>
+        </div>
+
+        <div id="campanha-passo-convocacao" class="campanha-passo" hidden>
+          <p class="tela-menu-sub">
+            Lista por posição. Escolha <strong>23 jogadores</strong> de forma que dê para montar <strong>11 titulares</strong> em formação válida e <strong>12 reservas</strong> com pelo menos um de cada posição no banco e no máximo dois goleiros reservas. O botão confirmar só habilita quando isso for possível. Use <strong>Seleção automática</strong> para marcar os 23 com melhor soma de atributos que respeitem essas regras — ainda precisa confirmar para avançar.
+          </p>
+          <p id="campanha-convocacao-contador" class="campanha-convocacao-contador" aria-live="polite">0 / 23</p>
+          <div id="campanha-convocacao-lista" class="campanha-convocacao-lista" role="group"></div>
+          <div class="tela-menu-acoes campanha-convocacao-acoes">
+            <button type="button" id="btn-campanha-convocacao-auto" class="btn sec">
+              Seleção automática
+            </button>
+            <button type="button" id="btn-campanha-confirmar-convocacao" class="btn pri" disabled>Confirmar convocação</button>
+            <button type="button" id="btn-campanha-voltar-hub-convoc" class="btn sec" hidden>Voltar ao hub</button>
+          </div>
+        </div>
+
+        <div id="campanha-passo-hub" class="campanha-passo" hidden>
+          <div id="campanha-hub-cabecalho-jogador" class="campanha-hub-cabecalho-jogador"></div>
+          <nav class="campanha-hub-tabs" role="tablist" aria-label="Secções do hub da campanha">
+            <button
+              type="button"
+              id="btn-campanha-vista-inicio"
+              class="campanha-hub-tab campanha-hub-tab--ativo"
+              role="tab"
+              aria-selected="true"
+              data-campanha-hub-vista="inicio"
+            >
+              Início
+            </button>
+            <button
+              type="button"
+              id="btn-campanha-vista-competicoes"
+              class="campanha-hub-tab"
+              role="tab"
+              aria-selected="false"
+              data-campanha-hub-vista="competicoes"
+            >
+              Competições
+            </button>
+            <button
+              type="button"
+              id="btn-campanha-vista-calendario"
+              class="campanha-hub-tab"
+              role="tab"
+              aria-selected="false"
+              data-campanha-hub-vista="calendario"
+            >
+              Calendário
+            </button>
+            <button
+              type="button"
+              id="btn-campanha-vista-campeoes"
+              class="campanha-hub-tab"
+              role="tab"
+              aria-selected="false"
+              data-campanha-hub-vista="campeoes"
+            >
+              Campeões
+            </button>
+            <button
+              type="button"
+              id="btn-campanha-vista-ranking"
+              class="campanha-hub-tab"
+              role="tab"
+              aria-selected="false"
+              data-campanha-hub-vista="ranking"
+            >
+              Ranking FIFA
+            </button>
+          </nav>
+
+          <div id="campanha-hub-pane-inicio" class="campanha-hub-pane" role="tabpanel">
+            <section class="campanha-hub-secao" aria-labelledby="campanha-hub-tit-proximo">
+              <h3 id="campanha-hub-tit-proximo" class="campanha-hub-secao-titulo">Próximo jogo</h3>
+              <div id="campanha-hub-proximo-jogo-conteudo" class="campanha-hub-proximo-conteudo tela-menu-sub"></div>
+            </section>
+            <div
+              id="campanha-hub-tabelas-proximo"
+              class="campanha-hub-tabelas-proximo campanha-hub-torneio"
+              hidden
+              aria-live="polite"
+            ></div>
+          </div>
+
+          <div id="campanha-hub-pane-competicoes" class="campanha-hub-pane" role="tabpanel" hidden>
+            <div id="campanha-hub-torneio" class="campanha-hub-torneio" hidden aria-label="Tabelas do torneio continental"></div>
+            <div id="campanha-hub-elims" class="campanha-hub-torneio campanha-hub-elims" hidden aria-label="Tabelas das eliminatórias da Copa"></div>
+          </div>
+
+          <div id="campanha-hub-pane-calendario" class="campanha-hub-pane" role="tabpanel" hidden>
+            <p class="tela-menu-sub campanha-hub-cal-toolbar">
+              <label for="campanha-hub-cal-ano-select">Ano</label>
+              <select id="campanha-hub-cal-ano-select" class="campanha-hub-select-ano"></select>
+            </p>
+            <p id="campanha-hub-eventos-titulo-ano" class="campanha-hub-calendario-titulo tela-menu-sub"></p>
+            <ul id="campanha-hub-eventos" class="campanha-hub-eventos" aria-label="Calendário do ano selecionado"></ul>
+          </div>
+
+            <div id="campanha-hub-pane-campeoes" class="campanha-hub-pane" role="tabpanel" hidden>
+              <div class="tela-menu-sub campanha-hub-campeoes-toolbar">
+                <span class="campanha-hub-campeoes-filtro">
+                  <label for="campanha-hub-campeoes-ano-select">Ano</label>
+                  <select id="campanha-hub-campeoes-ano-select" class="campanha-hub-select-ano">
+                    <option value="">Todos os anos</option>
+                  </select>
+                </span>
+                <span class="campanha-hub-campeoes-filtro">
+                  <label for="campanha-hub-campeoes-comp-select">Competição</label>
+                  <select
+                    id="campanha-hub-campeoes-comp-select"
+                    class="campanha-hub-select-ano campanha-hub-campeoes-comp-select"
+                  >
+                    <option value="">Todas as competições</option>
+                  </select>
+                </span>
+              </div>
+              <div id="campanha-hub-campeoes-conteudo" class="campanha-hub-campeoes-conteudo" aria-live="polite"></div>
+            </div>
+
+            <div id="campanha-hub-pane-ranking" class="campanha-hub-pane" role="tabpanel" hidden aria-label="Ranking FIFA da campanha">
+              <div id="campanha-hub-ranking-conteudo" class="campanha-hub-ranking-conteudo" aria-live="polite"></div>
+            </div>
+
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-campanha-copa-2030" class="btn pri" hidden>
+              Copa do Mundo (campanha)
+            </button>
+            <button type="button" id="btn-campanha-copa-galaxia" class="btn pri" hidden>
+              🛸 Desafio da Via Láctea
+            </button>
+            <button type="button" id="btn-campanha-simular-proximo" class="btn sec" disabled>
+              Simular próximo jogo
+            </button>
+            <button type="button" id="btn-campanha-jogar-proximo" class="btn pri" disabled>Jogar próximo evento</button>
+            <button type="button" id="btn-campanha-refazer-convocacao" class="btn sec">Refazer convocação</button>
+            <button type="button" id="btn-campanha-hub-voltar-menu" class="btn sec">Voltar ao menu principal</button>
+          </div>
+        </div>
+      </div>
+      <div
+        id="campanha-sim-resultado-overlay"
+        class="campanha-sim-overlay"
+        hidden
+        aria-modal="true"
+        role="dialog"
+        aria-label="Resultado da partida simulada"
+      >
+        <div class="campanha-sim-panel">
+          <div id="campanha-sim-resultado-conteudo" class="campanha-sim-conteudo tela-menu-sub"></div>
+          <div class="tela-menu-acoes campanha-sim-acoes">
+            <button type="button" id="btn-campanha-sim-resultado-ok" class="btn pri">Continuar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tela-carregar-copa" class="tela-menu tela-carregar-copa" hidden>
+      <div class="tela-menu-inner tela-carregar-copa-inner">
+        <h2 class="tela-menu-titulo">Carregar Copa</h2>
+        <p class="tela-menu-sub">Campeonatos salvos neste navegador. Carregar substitui qualquer partida em andamento.</p>
+        <div id="carregar-copa-lista" class="copa-saves-lista" role="list"></div>
+        <p id="carregar-copa-vazio" class="copa-carregar-vazio tela-menu-sub" hidden>
+          Nenhum save ainda. Inicie a Copa do Mundo e use <strong>Salvar progresso</strong> no hub entre as rodadas.
+        </p>
+        <div class="tela-menu-acoes">
+          <button type="button" id="btn-carregar-copa-voltar" class="btn sec">Voltar ao menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tela-amistoso" class="tela-menu tela-amistoso" hidden>
+      <div class="tela-amistoso-inner">
+        <h2 class="tela-menu-titulo">Amistoso</h2>
+        <p class="tela-menu-sub">Escolha seu time e o adversário. Cada país mostra a bandeira e o nome abaixo.</p>
+        <div class="amistoso-colunas">
+          <section class="amistoso-lado" aria-labelledby="tit-lado-jogador">
+            <h3 id="tit-lado-jogador" class="amistoso-lado-titulo">Seu time</h3>
+            <div id="amistoso-cards-jogador" class="selecoes-cards" role="group" aria-label="Seleção do seu time"></div>
+          </section>
+          <section class="amistoso-lado" aria-labelledby="tit-lado-cpu">
+            <h3 id="tit-lado-cpu" class="amistoso-lado-titulo">Adversário</h3>
+            <div id="amistoso-cards-cpu" class="selecoes-cards" role="group" aria-label="Seleção do adversário"></div>
+          </section>
+        </div>
+        <p id="amistoso-erro" class="amistoso-erro" role="alert" hidden></p>
+        <div class="tela-menu-acoes selecoes-acoes-sticky">
+          <span id="amistoso-resumo-escolha" class="amistoso-resumo-escolha">Seu time × Adversário</span>
+          <div class="selecoes-acoes-botoes">
+            <button
+              type="button"
+              id="btn-confirmar-amistoso"
+              class="btn pri"
+              disabled
+              onclick="if(this.disabled)return;var g=window.__qwertyFootballEntrarJogo;if(typeof g==='function'){try{g();}catch(e){console.error(e);alert('Erro ao entrar no jogo — veja o console.');}}"
+            >
+              Ir para o jogo
+            </button>
+            <button
+              type="button"
+              id="btn-voltar-menu"
+              class="btn sec"
+              onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(a){a.style.display='none';a.setAttribute('hidden','');}if(c){c.style.display='none';c.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(i){i.style.removeProperty('display');i.removeAttribute('hidden');}})()"
+            >
+              Voltar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tela-copa" class="tela-menu tela-copa" hidden>
+      <div class="tela-copa-inner">
+        <h2 class="tela-menu-titulo">Copa do Mundo</h2>
+        <div id="copa-passo-selecao" class="copa-passo">
+          <p class="tela-menu-sub">
+            Escolha a seleção que você vai comandar. Depois você escolhe 23 convocados entre o elenco ampliado da seleção (jogadores fixos + pool como no modo campanha); só então os grupos são sorteados. Na competição não será possível refazer a convocação.
+          </p>
+          <div id="copa-cards-jogador" class="selecoes-cards" role="group" aria-label="Sua seleção na Copa"></div>
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-copa-ir-convocacao" class="btn pri" disabled>Convocar seleção</button>
+            <button
+              type="button"
+              id="btn-copa-voltar-inicio"
+              class="btn sec"
+              onclick="(function(){var i=document.getElementById('tela-inicio');var a=document.getElementById('tela-amistoso');var c=document.getElementById('tela-copa');var cfg=document.getElementById('tela-configuracoes');if(c){c.style.display='none';c.setAttribute('hidden','');}if(a){a.style.display='none';a.setAttribute('hidden','');}if(cfg){cfg.style.display='none';cfg.setAttribute('hidden','');}if(i){i.style.removeProperty('display');i.removeAttribute('hidden');}})()"
+            >
+              Voltar
+            </button>
+          </div>
+        </div>
+        <div id="copa-passo-convocacao" class="copa-passo" hidden>
+          <p class="tela-menu-sub">
+            Lista completa da seleção para convocação: jogadores da base nacional e o restante do elenco gerado (mesmo critério da campanha). Escolha <strong>23 jogadores</strong> (mesmas regras: 11 titulares em formação válida e banco com requisitos de posição). Use <strong>Seleção automática</strong> se quiser.
+          </p>
+          <p id="copa-convocacao-contador" class="campanha-convocacao-contador" aria-live="polite">0 / 23</p>
+          <div id="copa-convocacao-lista" class="campanha-convocacao-lista" role="group"></div>
+          <div class="tela-menu-acoes campanha-convocacao-acoes">
+            <button type="button" id="btn-copa-convocacao-auto" class="btn sec">Seleção automática</button>
+            <button type="button" id="btn-copa-sortear-grupos" class="btn pri" disabled>Sortear grupos</button>
+            <button type="button" id="btn-copa-voltar-selecao-convoc" class="btn sec">Voltar</button>
+          </div>
+        </div>
+        <div id="copa-passo-grupos" class="copa-passo" hidden>
+          <div id="copa-celebracao" class="copa-celebracao" hidden aria-live="polite">
+            <div class="copa-celebracao-bg" aria-hidden="true"></div>
+            <div class="copa-celebracao-inner">
+              <div class="copa-celebracao-trofeu" aria-hidden="true">
+                <svg class="copa-celebracao-trofeu-svg" viewBox="0 0 120 140" width="104" height="122" focusable="false">
+                  <defs>
+                    <linearGradient id="copa-taca-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#f0e4a8" />
+                      <stop offset="40%" stop-color="#d4a012" />
+                      <stop offset="100%" stop-color="#7a5c08" />
+                    </linearGradient>
+                    <linearGradient id="copa-taca-shine" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#fff" stop-opacity="0.5" />
+                      <stop offset="100%" stop-color="#d4a012" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="60" cy="132" rx="42" ry="7" fill="rgba(0,0,0,0.28)" />
+                  <path
+                    fill="url(#copa-taca-gold)"
+                    stroke="#5c4506"
+                    stroke-width="1"
+                    d="M60 12 C36 12 20 28 20 50 L20 56 L100 56 L100 50 C100 28 84 12 60 12 Z
+                       M20 56 L14 56 C6 56 2 62 2 70 C2 86 16 98 38 100 L38 104 L82 104 L82 100 C104 98 118 86 118 70 C118 62 114 56 106 56 L100 56
+                       M42 104 L42 116 L78 116 L78 104
+                       M50 116 L50 126 L70 126 L70 116"
+                  />
+                  <ellipse cx="44" cy="38" rx="14" ry="22" fill="url(#copa-taca-shine)" opacity="0.7" transform="rotate(-15 44 38)" />
+                </svg>
+              </div>
+              <p class="copa-celebracao-rotulo">Copa do Mundo</p>
+              <h3 id="copa-celebracao-nome" class="copa-celebracao-nome"></h3>
+              <img
+                id="copa-celebracao-bandeira"
+                class="copa-celebracao-bandeira"
+                alt=""
+                width="132"
+                height="99"
+                decoding="async"
+              />
+              <p class="copa-celebracao-sub">Campeão mundial</p>
+              <p id="copa-celebracao-texto" class="copa-celebracao-texto">
+                Você comandou esta seleção até o topo. A taça é sua — parabéns pela campanha.
+              </p>
+            </div>
+          </div>
+          <div id="copa-eliminacao" class="copa-eliminacao" hidden aria-live="polite">
+            <div class="copa-eliminacao-bg" aria-hidden="true"></div>
+            <div class="copa-eliminacao-inner">
+              <div class="copa-eliminacao-icone" aria-hidden="true">
+                <svg class="copa-eliminacao-svg" viewBox="0 0 96 96" width="72" height="72" focusable="false">
+                  <circle cx="48" cy="48" r="40" fill="none" stroke="currentColor" stroke-width="5" opacity="0.35" />
+                  <path
+                    d="M28 28 L68 68 M68 28 L28 68"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="6"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
+              <p class="copa-eliminacao-rotulo">Copa do Mundo</p>
+              <h3 id="copa-eliminacao-nome" class="copa-eliminacao-nome"></h3>
+              <img
+                id="copa-eliminacao-bandeira"
+                class="copa-eliminacao-bandeira"
+                alt=""
+                width="132"
+                height="99"
+                decoding="async"
+              />
+              <p id="copa-eliminacao-sub" class="copa-eliminacao-sub"></p>
+              <p id="copa-eliminacao-texto" class="copa-eliminacao-texto"></p>
+            </div>
+          </div>
+          <p id="copa-grupos-intro" class="tela-menu-sub"></p>
+          <div id="copa-grupos-grid" class="copa-grupos-grid" aria-label="Grupos da Copa"></div>
+          <div id="copa-classificacao-wrap" class="copa-classificacao-wrap" hidden>
+            <h3 id="copa-ancora-classificacao" class="copa-subtitulo">Classificação — seu grupo</h3>
+            <div id="copa-tabela-grupo" class="copa-tabela-grupo"></div>
+          </div>
+          <div id="copa-classificacao-todos-wrap" class="copa-classificacao-todos-wrap" hidden>
+            <h3 class="copa-subtitulo">Classificação — todos os grupos</h3>
+            <p class="copa-classificacao-todos-hint tela-menu-sub">
+              Cada rodada só é disputada nos outros grupos depois que você termina o seu jogo da rodada; os placares aparecem em “Resultados da rodada”.
+            </p>
+            <div id="copa-tabelas-todos-grupos" class="copa-tabelas-todos-grupos" aria-label="Tabelas de todos os grupos"></div>
+          </div>
+          <div id="copa-chave-wrap" class="copa-chave-wrap" hidden>
+            <h3 class="copa-subtitulo">Chave do mata-mata (FIFA)</h3>
+            <p class="copa-chave-hint tela-menu-sub">
+              Formato com 48 seleções: 12 grupos; após a fase de grupos entram 32 no mata-mata (rodada de 32 com cruzamentos definidos, depois oitavas em pares de vencedores). Nas quartas, cruzamento 1×3, 2×4, 5×7 e 6×8. Os jogos sem a sua seleção são simulados ao abrir a fase; o destaque de vencedor só aparece depois que você joga o seu jogo desta fase.
+            </p>
+            <div id="copa-chave" class="copa-chave" aria-label="Chaveamento completo"></div>
+          </div>
+          <div id="copa-artilheiros-wrap" class="copa-artilheiros-wrap" hidden>
+            <h3 id="copa-ancora-artilheiros" class="copa-subtitulo">Artilheiros — top 10</h3>
+            <p class="copa-artilheiros-hint tela-menu-sub">
+              Lista com os dez maiores artilheiros. Gols de partidas simuladas são atribuídos a jogadores de linha (peso: atacantes e meias). Pênaltis da disputa final não entram.
+            </p>
+            <div id="copa-artilheiros-lista" class="copa-artilheiros-lista"></div>
+          </div>
+          <p id="copa-hub-msg" class="copa-hub-msg" hidden></p>
+          <div id="copa-resultados-rodada-wrap" class="copa-resultados-rodada-wrap" hidden>
+            <h3 id="copa-resultados-rodada-titulo" class="copa-subtitulo">Resultados da rodada</h3>
+            <div id="copa-resultados-rodada-lista" class="copa-resultados-rodada-lista"></div>
+          </div>
+          <div id="copa-salvar-wrap" class="copa-salvar-wrap">
+            <h3 class="copa-subtitulo">Salvar progresso</h3>
+            <p class="copa-salvar-hint tela-menu-sub">
+              Grava o campeonato para continuar depois. Os dados ficam só neste aparelho / navegador.
+            </p>
+            <div class="copa-salvar-controls">
+              <label class="copa-salvar-label" for="copa-salvar-nome">Nome</label>
+              <input
+                type="text"
+                id="copa-salvar-nome"
+                class="copa-salvar-input"
+                maxlength="48"
+                placeholder="Ex.: Brasil — fase de grupos"
+                autocomplete="off"
+              />
+              <label class="copa-salvar-label" for="copa-salvar-sobrescrever">Atualizar save</label>
+              <select id="copa-salvar-sobrescrever" class="copa-salvar-select" aria-label="Substituir save existente">
+                <option value="">Salvar como novo</option>
+              </select>
+              <button type="button" id="btn-copa-salvar" class="btn sec">Salvar</button>
+            </div>
+            <p id="copa-salvar-feedback" class="copa-salvar-feedback" hidden role="status"></p>
+            <h4 class="copa-salvar-subtitulo">Campeonatos salvos</h4>
+            <div id="copa-hub-saves-lista" class="copa-saves-lista" role="list" aria-label="Lista de saves"></div>
+          </div>
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-copa-simular-proximo-jogo" class="btn sec" hidden>
+              Simular próximo jogo
+            </button>
+            <button type="button" id="btn-copa-proximo-jogo" class="btn pri" hidden>Próximo jogo</button>
+            <button type="button" id="btn-copa-ver-tabela" class="btn sec" hidden>Ver classificação</button>
+            <button type="button" id="btn-copa-ver-artilheiros" class="btn sec" hidden>Artilheiros</button>
+            <button type="button" id="btn-copa-voltar-inicio-hub" class="btn sec" hidden>Voltar ao menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="copa-penaltis-overlay" class="overlay overlay-copa-penaltis" hidden role="dialog" aria-modal="true">
+      <div class="copa-penaltis-modal">
+        <h2 id="copa-penaltis-titulo" class="copa-penaltis-titulo">Disputa de pênaltis</h2>
+        <p id="copa-penaltis-texto" class="copa-penaltis-texto"></p>
+        <div id="copa-penaltis-escolha" class="copa-penaltis-escolha">
+          <p class="copa-penaltis-hint">Clique nos jogadores na ordem das cobranças.</p>
+          <ul id="copa-penaltis-lista" class="copa-penaltis-lista"></ul>
+          <p id="copa-penaltis-ordem" class="copa-penaltis-ordem"></p>
+          <button type="button" id="copa-penaltis-confirmar" class="btn pri" disabled>Confirmar cobradores</button>
+        </div>
+        <div id="copa-penaltis-placar" class="copa-penaltis-placar" hidden></div>
+      </div>
+    </div>
+
+    <div id="jogo-root" class="jogo-root" hidden>
+      <header class="topo">
+        <h1>QWERTY Football</h1>
+      </header>
+
+      <main class="layout">
+        <aside class="painel painel-esq">
+          <h2 class="painel-time-cabeca">
+            <img id="bandeira-jogador-painel" class="painel-bandeira" alt="" width="40" height="30" decoding="async" />
+            <span id="nome-selecao-jogador-painel">—</span>
+          </h2>
+          <div class="painel-esq-listas">
+            <section class="bloco-elenco" aria-labelledby="tit-titulares">
+              <div class="lista-cabecalho">
+                <h3 id="tit-titulares">Titulares</h3>
+                <span class="lista-cabecalho-stats" title="Ataque / Defesa">ATQ / DEF</span>
+              </div>
+              <ul id="time-jogador-tit" class="lista-jogadores"></ul>
+            </section>
+            <section class="bloco-elenco" aria-labelledby="tit-reservas">
+              <h3 id="tit-reservas">Reservas</h3>
+              <ul id="time-jogador-res" class="lista-jogadores reservas"></ul>
+            </section>
+          </div>
+        </aside>
+
+        <section class="centro">
+          <div class="hud">
+            <div class="relogio-wrap">
+              <span class="label">Tempo</span>
+              <span id="relogio" class="relogio">0′</span>
+              <span id="etapa-tempo" class="etapa-tempo">—</span>
+            </div>
+            <div class="placar-wrap">
+              <span class="label">Placar</span>
+              <span id="placar" class="placar">0 × 0</span>
+            </div>
+            <div class="zona-atual">
+              <span class="label">Setor da bola</span>
+              <span id="zona-bola" class="zona-bola">—</span>
+            </div>
+            <div class="subs-wrap">
+              <span class="label">Substituições</span>
+              <span id="subs-info" class="subs-info">Você 0/5 · CPU 0/5</span>
+            </div>
+            <div class="hud-pausa">
+              <span class="label">Jogo</span>
+              <button type="button" id="btn-pausa" class="btn sec" hidden>Pausar</button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="hud-arbitro-btn"
+            class="hud-arbitro-bar"
+            title="Clique para ver o perfil e estatísticas do árbitro"
+            hidden
+          >
+            <img id="hud-arbitro-flag" class="hud-arbitro-flag" alt="" width="24" height="16" />
+            <span class="hud-arbitro-info">
+              <span class="hud-arbitro-rotulo">Árbitro:</span>
+              <strong id="hud-arbitro-nome">—</strong>
+              <span id="hud-arbitro-estilo" class="hud-arbitro-estilo"></span>
+            </span>
+            <span id="hud-arbitro-cartoes" class="hud-arbitro-cartoes" aria-label="Cartões na partida">🟨 0 · 🟥 0</span>
+          </button>
+
+          <div id="pause-panel" class="pause-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pause-titulo">
+            <div class="pause-inner">
+              <h2 id="pause-titulo" class="pause-titulo">Jogo pausado</h2>
+              <div id="pause-stats" class="pause-stats"></div>
+              <p class="pause-hint">
+                O relógio está parado. Você pode <strong>substituir</strong> pelo painel à esquerda (até 5 por partida).
+              </p>
+              <button type="button" id="btn-continuar-pausa" class="btn pri">Continuar</button>
+              <p class="pause-tecla"><kbd>Esc</kbd> também pausa e retoma.</p>
+            </div>
+          </div>
+
+          <div id="intervalo-banner" class="intervalo-banner" hidden role="status">
+            <strong>Fim do 1º tempo.</strong> Ajuste o time se quiser. O botão central passa a ser
+            <strong>Começar 2º tempo</strong> — o relógio só volta depois do clique.
+          </div>
+          <div class="centro-rodada-wrap">
+            <button type="button" id="btn-centro-rodada" class="btn pri btn-centro-rodada">Iniciar partida</button>
+            <button type="button" id="btn-voltar-menu-jogo" class="btn sec btn-voltar-menu-jogo" hidden>
+              Voltar para o menu
+            </button>
+          </div>
+
+          <div class="campo" aria-label="Campo em três setores">
+            <div class="campo-zona defesa" data-zona="defesa_jogador">
+              <span class="marcador" data-zona="defesa_jogador"></span>
+              <span class="rotulo">Sua defesa</span>
+            </div>
+            <div class="campo-zona meio" data-zona="meio_campo">
+              <span class="marcador" data-zona="meio_campo"></span>
+              <span class="rotulo">Meio</span>
+            </div>
+            <div class="campo-zona ataque" data-zona="ataque_jogador">
+              <span class="marcador" data-zona="ataque_jogador"></span>
+              <span class="rotulo">Seu ataque</span>
+            </div>
+          </div>
+
+          <details class="ajuda-partida-drawer">
+            <summary class="ajuda-partida-summary">Como jogar &amp; substituições</summary>
+            <div class="ajuda-partida-body">
+              <div class="dica-jogo">
+                <strong>Como funciona:</strong> em cada lance, leia o contexto e use <strong>Iniciar o duelo</strong>; só
+                então vêm a contagem e a <strong>letra A–Z</strong>. O botão central inicia a partida; após o fim do
+                jogo use <strong>Nova partida</strong> para ajustar o time e depois <strong>Iniciar partida</strong>; no
+                intervalo vira <strong>Começar 2º tempo</strong>. Entre lances o relógio corre devagar.
+              </div>
+
+              <div class="subs-tutorial" role="note">
+                <p class="subs-tutorial-titulo">Montar escalação</p>
+                <p class="subs-tutorial-passos">
+                  Clique em um <strong>titular</strong> e depois em um <strong>reserva</strong> (ou o contrário) para
+                  trocar.
+                </p>
+                <p class="subs-tutorial-meta">
+                  <span class="subs-tutorial-rotulo">Antes do apito:</span> trocas ilimitadas.
+                  <span class="subs-tutorial-rotulo">Na partida:</span> com o lance fechado ou em <strong>Pausar</strong>,
+                  até 5 substituições. No banco, no máximo 2 goleiros.
+                </p>
+              </div>
+            </div>
+          </details>
+
+          <div id="log" class="log" role="log" aria-live="polite"></div>
+        </section>
+
+        <aside class="painel painel-dir">
+          <h2 class="painel-time-cabeca">
+            <img id="bandeira-cpu-painel" class="painel-bandeira" alt="" width="40" height="30" decoding="async" />
+            <span id="nome-selecao-cpu-painel">—</span>
+          </h2>
+          <div class="painel-dir-listas">
+            <div class="lista-cabecalho">
+              <h3>Titulares</h3>
+              <span class="lista-cabecalho-stats" title="Ataque / Defesa">ATQ / DEF</span>
+            </div>
+            <ul id="time-cpu-tit" class="lista-jogadores"></ul>
+            <h3>Reservas</h3>
+            <ul id="time-cpu-res" class="lista-jogadores reservas"></ul>
+          </div>
+        </aside>
+      </main>
+
+      <div
+        id="copa-penaltis-hud"
+        class="copa-penaltis-hud"
+        hidden
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <p id="copa-penaltis-hud-placar" class="copa-penaltis-hud-placar"></p>
+        <p id="copa-penaltis-hud-acao" class="copa-penaltis-hud-acao"></p>
+      </div>
+
+      <div id="gol-overlay" class="overlay overlay-gol" hidden>
+        <div class="cartao-gol">
+          <p id="gol-titulo" class="gol-titulo">GOL!</p>
+          <p id="gol-sub" class="gol-sub"></p>
+          <button type="button" id="btn-gol-ok" class="btn pri">OK</button>
+        </div>
+      </div>
+
+      <div
+        id="penaltis-resultado-overlay"
+        class="overlay overlay-penaltis-resultado"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="penaltis-resultado-titulo"
+      >
+        <div id="penaltis-resultado-cartao" class="cartao-gol penaltis-resultado-cartao">
+          <p id="penaltis-resultado-titulo" class="gol-titulo"></p>
+          <p id="penaltis-resultado-sub" class="gol-sub"></p>
+          <button type="button" id="btn-penaltis-resultado-ok" class="btn pri">Continuar</button>
+        </div>
+      </div>
+
+      <div
+        id="fim-jogo-overlay"
+        class="overlay overlay-gol overlay-fim-jogo"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="fim-jogo-titulo"
+      >
+        <div class="cartao-gol">
+          <p id="fim-jogo-titulo" class="gol-titulo">Fim de jogo!</p>
+          <p id="fim-jogo-placar" class="gol-sub"></p>
+          <button type="button" id="btn-fim-jogo-ok" class="btn pri">OK</button>
+        </div>
+      </div>
+
+      <div id="duelo-overlay" class="overlay overlay-duelo" hidden>
+        <div class="duelo-shield-top" aria-hidden="true"></div>
+        <div class="duelo-scrim" aria-hidden="true"></div>
+        <div id="modal-duelo" class="modal-duelo">
+          <h2 id="duelo-titulo">Lance importante</h2>
+          <div id="duelo-rpg-strip" class="duelo-rpg-strip" hidden></div>
+
+          <div id="fase-intro-duelo" class="fase-modal fase-intro-duelo">
+            <p id="duelo-texto" class="duelo-texto"></p>
+            <p id="duelo-detalhe" class="duelo-detalhe"></p>
+            <div id="fase-acao-inicio-duelo" class="fase-acao-inicio-duelo" hidden>
+              <button type="button" id="btn-iniciar-duelo-campo" class="btn pri">Iniciar o duelo</button>
+            </div>
+          </div>
+
+          <div id="fase-transicao" class="fase-modal" hidden>
+            <div id="transicao-resumo-campo" class="transicao-resumo-campo" hidden></div>
+            <p id="transicao-texto" class="duelo-texto"></p>
+            <p id="transicao-par" class="duelo-detalhe"></p>
+            <button type="button" id="btn-encarar-goleiro" class="btn pri">Encarar o goleiro</button>
+          </div>
+
+          <div id="fase-qte" class="fase-modal" hidden>
+            <div id="copa-penaltis-hud-qte" class="copa-penaltis-hud-qte" hidden aria-live="polite">
+              <p id="copa-penaltis-hud-qte-placar" class="copa-penaltis-hud-qte-placar"></p>
+              <p id="copa-penaltis-hud-qte-acao" class="copa-penaltis-hud-qte-acao"></p>
+            </div>
+            <p id="qte-dica" class="qte-dica"></p>
+            <div
+              id="qte-reacao"
+              class="qte-reacao qte-letra-painel"
+              tabindex="0"
+              role="application"
+              aria-label="Pressione no teclado a letra mostrada em destaque."
+            >
+              <span id="qte-reacao-label" class="qte-letra-gigante" aria-live="assertive"></span>
+              <p id="qte-reacao-sub" class="qte-reacao-sub"></p>
+              <div class="qte-barra-wrap" aria-hidden="true">
+                <div id="qte-barra" class="qte-barra"></div>
+              </div>
+            </div>
+            <div
+              id="qte-teclado-virtual"
+              class="qte-teclado-virtual"
+              role="group"
+              aria-label="Teclado QWERTY na tela"
+              hidden
+            ></div>
+            <div class="qte-rodape-acoes">
+              <p class="qte-ajuda">Pressione a letra A–Z no teclado ou toque no teclado na tela. Outra letra ou fim do tempo = perde o lance.</p>
+              <button type="button" id="btn-qte-toggle-teclado" class="qte-toggle-teclado">
+                Teclado na tela
+              </button>
+            </div>
+          </div>
+
+          <div id="fase-resultado" class="fase-modal" hidden>
+            <h3 class="resultado-titulo">Resumo do lance</h3>
+            <div id="resultado-texto" class="resultado-texto"></div>
+            <button type="button" id="btn-fechar-lance" class="btn pri">Continuar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="preview-sandbox-overlay"
+      class="overlay preview-sandbox-overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preview-sandbox-titulo"
+    >
+      <div class="preview-sandbox-modal">
+        <div class="preview-sandbox-header">
+          <div>
+            <span class="tela-inicio-eyebrow">SANDBOX · NEON</span>
+            <h2 id="preview-sandbox-titulo" class="preview-sandbox-titulo">Preview de Recursos</h2>
+          </div>
+          <button type="button" id="btn-preview-sandbox-fechar" class="btn sec btn-preview-fechar">Fechar</button>
+        </div>
+        <div class="preview-sandbox-tabs" role="tablist">
+          <button type="button" class="campanha-hub-tab campanha-hub-tab--ativo" role="tab" aria-selected="true" data-preview-tab="arbitros">
+            Árbitros
+          </button>
+          <button type="button" class="campanha-hub-tab" role="tab" aria-selected="false" data-preview-tab="eventos">
+            Eventos Aleatórios
+          </button>
+          <button type="button" class="campanha-hub-tab" role="tab" aria-selected="false" data-preview-tab="carreiras">
+            Carreiras &amp; Demissão
+          </button>
+          <button type="button" class="campanha-hub-tab" role="tab" aria-selected="false" data-preview-tab="twists">
+            Desvios Malucos
+          </button>
+        </div>
+        <div id="preview-sandbox-body" class="preview-sandbox-body"></div>
+      </div>
+    </div>
+
+    <div
+      id="arbitro-perfil-overlay"
+      class="overlay arbitro-perfil-overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="arbitro-perfil-titulo"
+    >
+      <div class="arbitro-perfil-modal">
+        <div id="arbitro-perfil-conteudo"></div>
+        <div class="tela-menu-acoes">
+          <button type="button" id="btn-arbitro-perfil-fechar" class="btn pri">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="evento-aleatorio-overlay"
+      class="overlay evento-aleatorio-overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="evento-aleatorio-titulo"
+    >
+      <div class="evento-aleatorio-modal">
+        <div class="evento-aleatorio-topo">
+          <span id="evento-aleatorio-cat" class="evento-aleatorio-cat">EVENTO INESPERADO</span>
+          <span id="evento-aleatorio-minuto" class="evento-aleatorio-minuto"></span>
+        </div>
+        <div id="evento-aleatorio-icone" class="evento-aleatorio-icone" aria-hidden="true"></div>
+        <h2 id="evento-aleatorio-titulo" class="evento-aleatorio-titulo"></h2>
+        <p id="evento-aleatorio-desc" class="evento-aleatorio-desc"></p>
+        <div id="evento-aleatorio-efeitos" class="evento-aleatorio-efeitos"></div>
+        <div class="tela-menu-acoes">
+          <button type="button" id="btn-evento-aleatorio-ok" class="btn pri">Continuar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tela-carreiras" class="tela-menu tela-carreiras" hidden>
+      <div class="tela-menu-inner tela-carreiras-inner">
+        <div id="carreira-hub-view" class="carreira-view">
+          <div id="carreira-demissao-banner" class="carreira-demissao-banner" hidden>
+            <span class="carreira-demissao-tag">DEMITIDO</span>
+            <p id="carreira-demissao-texto"></p>
+          </div>
+          <h2 class="tela-menu-titulo">Mercado &amp; Novas Carreiras</h2>
+          <p class="tela-menu-sub">
+            Aceite uma vaga aberta em outra seleção ou tente uma nova vida fora dos gramados.
+          </p>
+
+          <section class="carreira-secao">
+            <h3 class="carreira-secao-titulo">Propostas de Seleções (Vagas Abertas)</h3>
+            <div id="carreira-vagas-lista" class="carreira-vagas-grid"></div>
+          </section>
+
+          <section class="carreira-secao">
+            <h3 class="carreira-secao-titulo">Mudar de Ramo (Mini-games QWERTY)</h3>
+            <div id="carreira-alt-cards" class="carreira-alt-grid"></div>
+          </section>
+
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-carreiras-voltar-menu" class="btn sec">Voltar ao menu</button>
+          </div>
+        </div>
+
+        <div id="carreira-jogo-view" class="carreira-view" hidden>
+          <div class="carreira-jogo-hud">
+            <div class="carreira-jogo-marca">
+              <span id="carreira-jogo-icone" class="carreira-jogo-icone"></span>
+              <div>
+                <strong id="carreira-jogo-titulo"></strong>
+                <small id="carreira-jogo-nivel"></small>
+              </div>
+            </div>
+            <div class="carreira-jogo-metricas">
+              <span id="carreira-jogo-rodada">1 / 6</span>
+              <span id="carreira-jogo-ganho">R$ 0</span>
+              <span id="carreira-jogo-extra"></span>
+            </div>
+          </div>
+
+          <div class="carreira-jogo-palco">
+            <div id="carreira-prompt-icone" class="carreira-prompt-icone"></div>
+            <h3 id="carreira-prompt-titulo" class="carreira-prompt-titulo"></h3>
+            <div id="carreira-keycaps" class="carreira-keycaps" aria-live="assertive"></div>
+            <p id="carreira-prompt-feedback" class="carreira-prompt-feedback"></p>
+            <div class="qte-barra-wrap" aria-hidden="true">
+              <div id="carreira-barra" class="qte-barra"></div>
+            </div>
+          </div>
+
+          <div id="carreira-teclado-virtual" class="qte-teclado-virtual" role="group" aria-label="Teclado QWERTY na tela" hidden></div>
+
+          <div class="carreira-jogo-rodape">
+            <button type="button" id="btn-carreira-toggle-teclado" class="qte-toggle-teclado">Teclado na tela</button>
+            <button type="button" id="btn-carreira-sair-turno" class="btn sec">Encerrar turno</button>
+          </div>
+        </div>
+
+        <div id="carreira-resumo-view" class="carreira-view" hidden>
+          <h2 id="carreira-resumo-titulo" class="tela-menu-titulo">Fim do Turno</h2>
+          <div id="carreira-resumo-stats" class="carreira-resumo-stats"></div>
+          <div id="carreira-resumo-tarefas" class="carreira-resumo-tarefas"></div>
+          <div id="carreira-loja-resumo" class="carreira-loja-resumo"></div>
+          <div id="carreira-proposta-retorno" class="carreira-proposta-retorno" hidden></div>
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-carreira-novo-turno" class="btn pri">Fazer outro turno</button>
+            <button type="button" id="btn-carreira-voltar-hub" class="btn sec">Voltar ao Mercado</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tela-plot-twist" class="tela-menu tela-plot-twist" hidden>
+      <div class="tela-menu-inner tela-carreiras-inner">
+        <div id="twist-jogo-view" class="carreira-view">
+          <div class="carreira-jogo-hud">
+            <div class="carreira-jogo-marca">
+              <span id="twist-icone" class="carreira-jogo-icone"></span>
+              <div>
+                <strong id="twist-titulo"></strong>
+                <small id="twist-subtitulo"></small>
+              </div>
+            </div>
+            <div id="twist-metricas" class="carreira-jogo-metricas"></div>
+          </div>
+
+          <div class="carreira-jogo-palco">
+            <div id="twist-prompt-icone" class="carreira-prompt-icone"></div>
+            <h3 id="twist-prompt-titulo" class="carreira-prompt-titulo"></h3>
+            <p id="twist-prompt-desc" class="twist-prompt-desc"></p>
+            <div id="twist-keycaps" class="carreira-keycaps" aria-live="assertive"></div>
+            <p id="twist-prompt-feedback" class="carreira-prompt-feedback"></p>
+            <div class="qte-barra-wrap" aria-hidden="true">
+              <div id="twist-barra" class="qte-barra"></div>
+            </div>
+          </div>
+
+          <div id="twist-teclado-virtual" class="qte-teclado-virtual" role="group" aria-label="Teclado QWERTY na tela" hidden></div>
+
+          <div class="carreira-jogo-rodape">
+            <button type="button" id="btn-twist-toggle-teclado" class="qte-toggle-teclado">Teclado na tela</button>
+            <button type="button" id="btn-twist-sair" class="btn sec">Voltar ao menu</button>
+          </div>
+        </div>
+
+        <div id="twist-resumo-view" class="carreira-view" hidden>
+          <div id="twist-resumo-icone" class="carreira-prompt-icone"></div>
+          <h2 id="twist-resumo-titulo" class="tela-menu-titulo"></h2>
+          <p id="twist-resumo-texto" class="tela-menu-sub"></p>
+          <div id="twist-resumo-stats" class="carreira-resumo-stats"></div>
+          <div id="twist-resumo-log" class="carreira-resumo-tarefas"></div>
+          <div class="tela-menu-acoes">
+            <button type="button" id="btn-twist-jogar-novamente" class="btn pri">Jogar novamente</button>
+            <button type="button" id="btn-twist-voltar-menu" class="btn sec">Voltar ao menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tela-copa-galaxia" class="tela-menu tela-copa-galaxia" hidden>
+      <div class="tela-menu-inner tela-carreiras-inner">
+        <span class="tela-inicio-eyebrow">TORNEIO INTERGALÁCTICO · 8 PLANETAS</span>
+        <h2 class="tela-menu-titulo">🛸 Copa da Via Láctea</h2>
+        <p id="galaxia-hub-sub" class="tela-menu-sub">
+          A Seleção da Terra (23 craques do planeta) enfrenta 7 seleções alienígenas em mata-mata real no motor completo do jogo!
+        </p>
+
+        <div id="galaxia-campeao-banner" class="galaxia-campeao-banner" hidden></div>
+
+        <div id="galaxia-proximo-card" class="galaxia-proximo-card"></div>
+
+        <div id="galaxia-chave" class="galaxia-chave-grid" aria-label="Chave da Copa da Via Láctea"></div>
+
+        <div class="tela-menu-acoes">
+          <button type="button" id="btn-galaxia-jogar" class="btn pri">Jogar próxima partida</button>
+          <button type="button" id="btn-galaxia-simular" class="btn sec">Simular partida</button>
+          <button type="button" id="btn-galaxia-nova" class="btn sec" hidden>Nova edição</button>
+          <button type="button" id="btn-galaxia-voltar" class="btn sec">Voltar ao menu</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="js/main.js?v=neon13"></script>
+  </body>
+</html>
