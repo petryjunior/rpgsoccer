@@ -181,7 +181,7 @@ import {
   gerarLancesCopaViaLactea,
   gerarDiasIlhaDeserta,
   sortearLetraTwist,
-} from "./plot-twists.js?v=neon6";
+} from "./plot-twists.js?v=neon7";
 
 const els = {
   jogoRoot: document.getElementById("jogo-root"),
@@ -8977,7 +8977,7 @@ atualizarBtnCentroRodada();
     boxIsland.className = "preview-carreira-box preview-twist-card--island";
     boxIsland.innerHTML = `
       <h3>🏝️ Perdidos no Pacífico (Ilha Deserta)</h3>
-      <p>O avião da seleção caiu indo jogar contra o Tahiti! Sobreviva 6 dias gerenciando Comida, Abrigo e Moral até construir uma jangada.</p>`;
+      <p>O avião da seleção caiu indo jogar contra o Tahiti! Sobreviva gerenciando Comida, Abrigo e Moral até conseguir resgate.</p>`;
     const btnIsland = document.createElement("button");
     btnIsland.type = "button";
     btnIsland.className = "btn pri";
@@ -9867,8 +9867,8 @@ atualizarBtnCentroRodada();
       const min = idxEtapa >= 0 && etapas[idxEtapa] ? `${etapas[idxEtapa].minuto}′` : "0′";
       metricasEl.innerHTML = `<span>🌍 ${golsTerra} × ${golsAlien} 👽</span><span>⏱️ ${min}</span><span>0.3G</span>`;
     } else {
-      const dia = Math.max(0, Math.min(etapas.length, idxEtapa + 1));
-      metricasEl.innerHTML = `<span>📅 Dia ${dia}/${etapas.length}</span><span>🍖 ${comida}</span><span>⛺ ${abrigo}</span><span>🧠 ${moral}</span>`;
+      const dia = Math.max(1, idxEtapa + 1);
+      metricasEl.innerHTML = `<span>📅 Dia ${idxEtapa < 0 ? "—" : dia}</span><span>🍖 ${comida}</span><span>⛺ ${abrigo}</span><span>🧠 ${moral}</span>`;
     }
   }
 
@@ -9938,7 +9938,7 @@ atualizarBtnCentroRodada();
       }
       if (resumoTxt) {
         resumoTxt.textContent = sobreviveu
-          ? "Após 6 dias de sobrevivência selvagem, a seleção volta 6 meses atrasada para as Eliminatórias — mais casca-grossa do que nunca!"
+          ? `Após ${etapas.length} dias de sobrevivência selvagem, a seleção volta 6 meses atrasada para as Eliminatórias — mais casca-grossa do que nunca!`
           : "Os recursos acabaram na reta final, mas um barco pesqueiro encontrou a seleção acenando com os coletes de treino!";
       }
       if (resumoStats) {
@@ -10146,12 +10146,12 @@ atualizarBtnCentroRodada();
       etapas = gerarDiasIlhaDeserta(nomesElenco);
       if (iconeEl) iconeEl.textContent = "🏝️";
       if (tituloEl) tituloEl.textContent = "Perdidos no Pacífico";
-      if (subEl) subEl.textContent = "Sobrevivência na Ilha Deserta · 6 dias";
+      if (subEl) subEl.textContent = "Sobrevivência na Ilha Deserta";
       if (promptIco) promptIco.textContent = "✈️";
       if (promptTit) promptTit.textContent = "Pouso de emergência na ilha!";
       if (promptDesc) {
         promptDesc.textContent =
-          "Indo jogar um amistoso contra o Tahiti, a turbulência derrubou o avião da seleção numa ilha deserta. Sobreviva 6 dias até construir a jangada!";
+          "Indo jogar um amistoso contra o Tahiti, a turbulência derrubou o avião da seleção numa ilha deserta. Sobreviva até conseguir escapar!";
       }
     }
 

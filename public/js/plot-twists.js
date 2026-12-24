@@ -135,11 +135,10 @@ export function gerarLancesCopaViaLactea(craques) {
  */
 
 /** @returns {DiaIlhaDef[]} */
-export function gerarDiasIlhaDeserta(nomesJogadores) {
+export function gerarDiasIlhaDeserta(nomesJogadores, rng = Math.random) {
   const j = (idx, fallback) => nomesJogadores[idx] ?? fallback;
-  return [
+  const miolo = [
     {
-      dia: 1,
       icone: "🥥",
       titulo: "A Crise do Último Coco",
       descricao: `${j(0, "O goleiro reserva")} comeu o último coco sem avisar ninguém. Acalme a briga no vestiário de palha antes que rache o elenco!`,
@@ -151,7 +150,6 @@ export function gerarDiasIlhaDeserta(nomesJogadores) {
       msgFalha: "Clima pesou! Metade do elenco fez panelinha do outro lado da praia.",
     },
     {
-      dia: 2,
       icone: "🐗",
       titulo: "Javali Selvagem na Grande Área",
       descricao: `Um javali enorme invadiu o acampamento! ${j(1, "Seu zagueiro")} precisa fazer a marcação individual sem levar cartão!`,
@@ -163,7 +161,6 @@ export function gerarDiasIlhaDeserta(nomesJogadores) {
       msgFalha: "O javali derrubou duas cabanas e fugiu com a mala de chuteiras!",
     },
     {
-      dia: 3,
       icone: "⛈️",
       titulo: "Tempestade Tropical no Pacífico",
       descricao: `Ventania brutal chegando! Amarre as folhas de palmeira e reforce o abrigo usando as redes improvisadas dos gols!`,
@@ -175,10 +172,9 @@ export function gerarDiasIlhaDeserta(nomesJogadores) {
       msgFalha: "O teto voou longe! Todo mundo dormiu encharcado na areia.",
     },
     {
-      dia: 4,
       icone: "🐟",
       titulo: "Pescaria de Primeira na Maré Baixa",
-      descricao: `Cardume passando perto dos recifes! ${j(2, "O centroavante")} precisa acertar o tempo exato para garantir comida pro resto da semana!`,
+      descricao: `Cardume passando perto dos recifes! ${j(2, "O centroavante")} precisa acertar o tempo exato para garantir comida!`,
       letras: 4,
       tempoBaseMs: 2700,
       okDelta: { comida: 22, moral: 10 },
@@ -187,7 +183,17 @@ export function gerarDiasIlhaDeserta(nomesJogadores) {
       msgFalha: "Chutou água pro alto e espantou o cardume inteiro!",
     },
     {
-      dia: 5,
+      icone: "🦀",
+      titulo: "Caranguejos Roubaram as Chuteiras",
+      descricao: `Um exército de caranguejos gigantes está arrastando os uniformes para o mar! Recupere o material do elenco!`,
+      letras: 4,
+      tempoBaseMs: 2650,
+      okDelta: { moral: 12, comida: 10 },
+      falhaDelta: { moral: -14, comida: -6 },
+      msgAcerto: "Chuteiras recuperadas — e ainda sobrou ensopado de caranguejo!",
+      msgFalha: "Dois titulares ficaram descalços e de mau humor.",
+    },
+    {
       icone: "🔥",
       titulo: "Navio no Horizonte!",
       descricao: `Um cargueiro apareceu longe no mar! Acenda a fogueira de sinalização com as camisas reserva antes que ele desapareça!`,
@@ -198,17 +204,23 @@ export function gerarDiasIlhaDeserta(nomesJogadores) {
       msgAcerto: "Fumaça vista! O navio piscou o farol e avisou a guarda costeira!",
       msgFalha: "O isqueiro falhou e o navio passou direto tocando a buzina!",
     },
-    {
-      dia: 6,
-      icone: "🛶",
-      titulo: "Operação Jangada de Traves",
-      descricao: `Último esforço: amarre os troncos com os cadarços das chuteiras e lance a seleção de volta ao oceano rumo às Eliminatórias!`,
-      letras: 5,
-      tempoBaseMs: 3250,
-      okDelta: { abrigo: 15, moral: 15 },
-      falhaDelta: { abrigo: -18, moral: -15 },
-      msgAcerto: "Jangada firme no mar! Barco de resgate encontrou vocês em 2 horas!",
-      msgFalha: "A jangada desmontou na primeira onda — sorte que um pesqueiro passou!",
-    },
   ];
+  for (let i = miolo.length - 1; i > 0; i--) {
+    const k = Math.floor(rng() * (i + 1));
+    [miolo[i], miolo[k]] = [miolo[k], miolo[i]];
+  }
+  const qtdAntesResgate = 4 + Math.floor(rng() * 3); // 4 a 6 dias antes do resgate (total 5 a 7 dias)
+  const escolhidos = miolo.slice(0, Math.min(qtdAntesResgate, miolo.length));
+  const finalResgate = {
+    icone: "🛶",
+    titulo: "Operação Jangada de Traves",
+    descricao: `Último esforço: amarre os troncos com os cadarços das chuteiras e lance a seleção de volta ao oceano rumo às Eliminatórias!`,
+    letras: 5,
+    tempoBaseMs: 3250,
+    okDelta: { abrigo: 15, moral: 15 },
+    falhaDelta: { abrigo: -18, moral: -15 },
+    msgAcerto: "Jangada firme no mar! Barco de resgate encontrou vocês em 2 horas!",
+    msgFalha: "A jangada desmontou na primeira onda — sorte que um pesqueiro passou!",
+  };
+  return [...escolhidos, finalResgate].map((d, idx) => ({ dia: idx + 1, ...d }));
 }
