@@ -9040,6 +9040,8 @@ atualizarBtnCentroRodada();
     previewOv.hidden = false;
   }
 
+  window.__qwertyFootballAbrirPreviewSandbox = abrirPreviewSandbox;
+
   btnMenuPreview?.addEventListener("click", abrirPreviewSandbox);
   previewFechar?.addEventListener("click", () => {
     if (previewOv) previewOv.hidden = true;
